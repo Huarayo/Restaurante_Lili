@@ -79,7 +79,6 @@
 
 
 
-
     <section class="menu">
         <h2 class="title-menu">Menu</h2>
         <div class="categories-bar">
@@ -118,7 +117,7 @@
         <div class="overlay" id="overlay"></div>
         <div class="drawer" id="drawer">
         <div class="drawer-head">
-            <h2 class="title-menu">Tu pedido</h2>
+            <h2 class="title-drawer">Tu pedido</h2>
             <button class="drawer-close" id="drawerClose">&times;</button>
         </div>
         <div class="drawer-body" id="drawerBody"></div>
@@ -135,77 +134,103 @@
         </div>
     </section>
     <section class="promos" id="promos">
-        <h2 class="title-menu title-promos">Promos</h2>
+        <h2 class="promo-title">Promos</h2>
         <p class="promos-sub">Ofertas que se aprovechan</p>
-        <div class="promos-grid">
-            <article class="promo-card">
-                <div class="promo-img">
-                    <img src="images.jpg" alt="Pizza 2x1" loading="lazy">
-                    <span class="promo-badge">2X1</span>
-                </div>
-                <div class="promo-body">
-                    <h3 class="promo-title">Pizza 2x1</h3>
-                    <p class="promo-desc">La segunda pizza grande va de regalo. Elegí la que más te guste.</p>
-                    <div class="promo-prices">
-                        <span class="promo-old">$44.000</span>
-                        <span class="promo-new">$22.000</span>
-                    </div>
-                    <div class="promo-meta"><i class="fas fa-clock"></i> Lunes y martes</div>
-                    <a class="promo-btn" href="https://wa.me/542613028655?text=Hola!%20Quiero%20la%20promo%20de%20Pizza%202x1" target="_blank" rel="noopener">Quiero esta promo</a>
-                </div>
-            </article>
-
-            <article class="promo-card">
-                <div class="promo-img">
-                    <img src="images%20(1).jpg" alt="Combo familiar" loading="lazy">
-                    <span class="promo-badge">COMBO</span>
-                </div>
-                <div class="promo-body">
-                    <h3 class="promo-title">Combo Familiar</h3>
-                    <p class="promo-desc">Pizza grande + 2 gaseosas + un postre de la casa. Ideal para compartir.</p>
-                    <div class="promo-prices">
-                        <span class="promo-old">$36.000</span>
-                        <span class="promo-new">$28.000</span>
-                    </div>
-                    <div class="promo-meta"><i class="fas fa-clock"></i> Todos los días</div>
-                    <a class="promo-btn" href="https://wa.me/542613028655?text=Hola!%20Quiero%20el%20Combo%20Familiar" target="_blank" rel="noopener">Quiero esta promo</a>
-                </div>
-            </article>
-
-            <article class="promo-card">
-                <div class="promo-img">
-                    <img src="images%20(2).jpg" alt="Noche de pastas" loading="lazy">
-                    <span class="promo-badge">-25%</span>
-                </div>
-                <div class="promo-body">
-                    <h3 class="promo-title">Noche de Pastas</h3>
-                    <p class="promo-desc">2 platos de pastas + una copa de vino de la casa. Bien al dente.</p>
-                    <div class="promo-prices">
-                        <span class="promo-old">$31.000</span>
-                        <span class="promo-new">$23.000</span>
-                    </div>
-                    <div class="promo-meta"><i class="fas fa-clock"></i> Miércoles y jueves</div>
-                    <a class="promo-btn" href="https://wa.me/542613028655?text=Hola!%20Quiero%20la%20Noche%20de%20Pastas" target="_blank" rel="noopener">Quiero esta promo</a>
-                </div>
-            </article>
-
-            <article class="promo-card">
-                <div class="promo-img">
-                    <img src="images%20(3).jpg" alt="Happy hour" loading="lazy">
-                    <span class="promo-badge">HH</span>
-                </div>
-                <div class="promo-body">
-                    <h3 class="promo-title">Happy Hour</h3>
-                    <p class="promo-desc">2 bebidas + tablita de fiambres y quesos. De tarde, en El Padrino.</p>
-                    <div class="promo-prices">
-                        <span class="promo-old">$23.000</span>
-                        <span class="promo-new">$18.000</span>
-                    </div>
-                    <div class="promo-meta"><i class="fas fa-clock"></i> De 18 a 20 hs</div>
-                    <a class="promo-btn" href="https://wa.me/542613028655?text=Hola!%20Quiero%20la%20promo%20Happy%20Hour" target="_blank" rel="noopener">Quiero esta promo</a>
-                </div>
-            </article>
+        <div class="promos-grid" id="promos-grid">
+            
         </div>
+    </section>
+
+
+    <section class="galeria" id="galeria">
+        <div class="galeria-head">
+            <h2 >Galeria</h2>
+            <p>Sobre nosotros - Desde 2013 - ...</p>
+        </div>
+        <div class="galeria-filtros" id="filtros"></div>
+        <div class="galeria-grid" id="galeriaGrid"></div>
+
+        <div class="ligthbox" id="ligthBox">
+            <button class="lb-close" id="lbClose"><i class="fas fa-times"></i></button>
+            <button class="lb-prev" id="lbPrev"><i class="fas fa-chevron-left"></i></button>
+            <button class="lb-next" id="lbNext"><i class="fas fa-chevron-right"></i></button>
+            <div class="lb-content">
+                <img id="lbImg" src="" alt="">
+                <!-- <div class="lb-cation">
+                    <span class="lb-cat" id="lbCat"></span>
+                    <span id="lbDesc"></span>
+                </div> -->
+            </div>
+            <div class="lb-counter" id="lbCounter"></div>
+    </section>
+ 
+    <section class="contacto" id="contacto">
+    <div class="contacto-head">
+        <h2 class="title-promos">Contacto</h2>
+        <span class="eyebrown">Encontranos</s>
+    </div>
+
+    <div class="contacto-wrap">
+        <div class="info-card">
+        <div class="estado" id="estadoBadge">
+            <span class="dot"></span>
+            <span id="estadoTexto">Calculando horario...</span>
+        </div>
+
+        <div class="dato">
+            <div class="dato-icon"><i class="fas fa-location-dot"></i></div>
+            <div class="dato-text">
+            <h4>Dirección</h4>
+            <p>Av. Colón 1842, Córdoba</p>
+            <button class="dato-copy" id="copiarDireccion">Copiar dirección</button>
+            </div>
+        </div>
+
+        <div class="dato">
+            <div class="dato-icon"><i class="fas fa-clock"></i></div>
+            <div class="dato-text">
+            <h4>Horario</h4>
+            <p id="horarioHoy"></p>
+            <button class="horario-toggle" id="toggleHorario">Ver todos los horarios ▾</button>
+            <div class="horario-lista" id="horarioLista"></div>
+            </div>
+        </div>
+
+        <div class="dato">
+            <div class="dato-icon"><i class="fas fa-phone"></i></div>
+            <div class="dato-text">
+            <h4>Teléfono</h4>
+            <p>(261) 302-8655</p>
+            </div>
+        </div>
+
+        <div class="contacto-cta">
+            <a class="btn-ct btn-wa" id="btnWa" href="#" target="_blank" rel="noopener">
+            <i class="fab fa-whatsapp"></i> Pedir por WhatsApp
+            </a>
+            <a class="btn-ct btn-llamar" href="tel:+542613028655">
+            <i class="fas fa-phone"></i> Llamar al restaurante
+            </a>
+            <a class="btn-ct btn-llegar" id="btnLlegar" href="#" target="_blank" rel="noopener">
+            <i class="fas fa-diamond-turn-right"></i> Cómo llegar
+            </a>
+        </div>
+
+        <div class="social-row">
+            <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+            <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+            <a href="#" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+        </div>
+        </div>
+
+        <div class="mapa-wrap">
+    <iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d1463.7128513044847!2d-68.69739611991186!3d-32.90332861169687!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x967e121e9e66e93d%3A0x2ea66877143e7292!2sSevero%20del%20Castillo%204297%2C%20M5527%20Mendoza%2C%20Argentina!5e0!3m2!1ses-419!2sus!4v1786176486202!5m2!1ses-419!2sus" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <div class="mapa-pin"><i class="fas fa-location-dot"></i> El Padrino — Av. Colón 1842</div>
+        </div>
+    </div>
+    
+    <div class="toast-contacto" id="toastContacto">Dirección copiada</div>
+    
     </section>
     <script src="./script.js"></script>
 </body>
