@@ -5,4 +5,6 @@ DS_Store
 *.log
 .vercel
 .env*
-image
+imagenes
+script.js
+api

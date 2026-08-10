@@ -7,10 +7,10 @@
 const WHATSAPP = "542614717613";
 
  
-const CSV_URL_SERVER = '/api/menu';
-const PROMO_CSV_URL_SERVER = '/api/promos'
-// const CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=0&single=true&output=csv';
-// const PROMO_CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=1601814364&single=true&output=csv';
+// const CSV_URL_SERVER = '/api/menu';
+// const PROMO_CSV_URL_SERVER = '/api/promos'
+const CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=0&single=true&output=csv';
+const PROMO_CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=1601814364&single=true&output=csv';
 
 const CACHE_KEY = 'menu_cache';
 const CACHE_TIME_KEY = 'menu_cache_time';
@@ -856,17 +856,30 @@ async function cargarMenu() {
 // PETICION API 
 // =============================
 // Helper de Petición
+// ============================
+// PETICION API (MEJORADA)
+// =============================
 async function fetchSeguro(url) {
     const respuesta = await fetch(url);
     if (!respuesta.ok) throw new Error(`HTTP Error ${respuesta.status}`);
 
-    const data = await respuesta.json();
-    if (!data.success || !Array.isArray(data.data)) throw new Error('Estructura de respuesta inválida');
-
-    return data.data;
+    // Detectar si es JSON (Vercel API) o CSV (Google Sheets directo)
+    const contentType = respuesta.headers.get('content-type') || '';
+    
+    if (contentType.includes('application/json')) {
+        // Respuesta JSON desde Vercel API
+        const data = await respuesta.json();
+        if (!data.success || !Array.isArray(data.data)) {
+            throw new Error('Estructura de respuesta inválida');
+        }
+        return data.data;
+    } else {
+        // Respuesta CSV desde Google Sheets directo
+        const texto = await respuesta.text();
+        const productos = parsearCSV(texto);
+        return productos;
+    }
 }
-
-
 // ==============================
 // PROMOS
 // ==============================
@@ -895,7 +908,7 @@ async function cargarPromos() {
         if (promos && promos.length > 0) {
             localStorage.setItem(PROMO_CACHE_KEY, JSON.stringify(promos));
             procesarPromos(promos);
-            console.log(`🎁 Promos cargadas (${promos.length})`);
+        //   console.log(`🎁 Promos cargadas (${promos.length})`);
         }
     } catch (error) {
         console.error('Error al cargar promos:', error.message);
@@ -925,7 +938,7 @@ function splitProductos(str) {
 // para que el cliente pueda sacar/agregar lo que quiera.
 
 function agregarPromoAlCarrito(index) {
-    console.log(`🛒 Click en "Agregar al pedido" - index: ${index}`);
+    // console.log(`🛒 Click en "Agregar al pedido" - index: ${index}`);
     
     const promo = promosActivas[index];
     if (!promo) {
@@ -933,9 +946,7 @@ function agregarPromoAlCarrito(index) {
         return;
     }
     
-    console.log(`✅ Promo encontrada:`, promo.nombre);
-    console.log(`📦 Productos requeridos:`, promo.productos);
-    console.log(`🏷️ Tipo:`, promo.tipo);
+ 
 
     const tipo = String(promo.tipo || '').toLowerCase();
     const idsAgregados = [];
@@ -943,8 +954,7 @@ function agregarPromoAlCarrito(index) {
     // 1. Agregar los productos del paquete (campo "productos")
     const partes = splitProductos(promo.productos).map(n => n.toLowerCase());
 
-    console.log(`🔍 Buscando productos:`, partes);
-
+    
     for (const parte of partes) {
         const [nombreRaw, cantRaw] = parte.split('*');
         const nombre = String(nombreRaw || '').trim().toLowerCase();
@@ -957,27 +967,26 @@ function agregarPromoAlCarrito(index) {
         }
         if (!nombre) continue;
 
-        console.log(`🔎 Buscando: "${nombre}" x${cantidad}`);
-
+   
         // ¿Existe como producto exacto?
         let entry = Object.entries(catalogo).find(([id, p]) =>
             String(p.nombre || '').trim().toLowerCase() === nombre
         );
 
-        if (entry) {
-            console.log(`✅ Encontrado por nombre:`, entry[0], entry[1].nombre);
-        } else {
-            // ¿No? Busco por categoría y agarro el más barato
-            entry = Object.entries(catalogo)
-                .filter(([id, p]) => String(p.categoria || '').trim().toLowerCase() === nombre)
-                .sort((a, b) => a[1].precio - b[1].precio)[0];
+        // if (entry) {
+        //     console.log(`  Encontrado por nombre:`, entry[0], entry[1].nombre);
+        // } else {
+        //     // ¿No? Busco por categoría y agarro el más barato
+        //     entry = Object.entries(catalogo)
+        //         .filter(([id, p]) => String(p.categoria || '').trim().toLowerCase() === nombre)
+        //         .sort((a, b) => a[1].precio - b[1].precio)[0];
             
-            if (entry) {
-                console.log(`✅ Encontrado por categoría:`, entry[0], entry[1].nombre);
-            } else {
-                console.warn(`⚠️ NO encontrado: "${nombre}"`);
-            }
-        }
+        //     if (entry) {
+        //         console.log(`✅ Encontrado por categoría:`, entry[0], entry[1].nombre);
+        //     } else {
+        //         console.warn(`⚠️ NO encontrado: "${nombre}"`);
+        //     }
+        // }
 
         if (entry) {
             cart[entry[0]] = (cart[entry[0]] || 0) + cantidad;
@@ -1003,8 +1012,8 @@ function agregarPromoAlCarrito(index) {
         }
     }
 
-    console.log(`📊 IDs agregados:`, idsAgregados);
-    console.log(`🛍️ Cart final:`, JSON.parse(JSON.stringify(cart)));
+    // console.log(`📊 IDs agregados:`, idsAgregados);
+    // console.log(`🛍️ Cart final:`, JSON.parse(JSON.stringify(cart)));
 
     if (idsAgregados.length === 0) {
         console.error(`❌ No se agregó nada al carrito`);
@@ -2152,3 +2161,4 @@ document.addEventListener('DOMContentLoaded', () => {
 //     e.preventDefault();
 //   }
 // });
+

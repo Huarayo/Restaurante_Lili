@@ -5,7 +5,8 @@ dns.setDefaultResultOrder('ipv4first');
 
 export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Content-Type', 'application/json');
+    res.setHe
+    ader('Content-Type', 'application/json');
     
     // Cachea 60s en CDN Vercel (servido en ms) y revalida en fondo
     res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');

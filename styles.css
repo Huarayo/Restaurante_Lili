@@ -55,7 +55,7 @@ HEADER
 .container{
     display:flex;
     flex-direction: column;
-    max-width:1200px;
+  
     margin: 0 auto;
     width:100%;
     flex-direction: column;
@@ -94,12 +94,15 @@ HEADER
 /* Mantiene el texto visible y claro en escritorio al hacer scroll */
 .nav.scrolled .nav-link,.nav-link {
     color: var(--light);
-    
-        padding: 4px 10px;
+    padding: 4px 10px;
 }
 
 .nav.scrolled .nav-link:hover {
     color: var(--brand-primary);
+}
+
+.nav-link {
+    font-size:1.2rem
 }
 
 .nav .logo img{
@@ -169,7 +172,8 @@ HEADER
     .nav-links a{
         color:darkblue !important;
         text-align: center;
-        padding:18px 8px
+        padding:32px 16px;
+
     }
 
     .nav-links {

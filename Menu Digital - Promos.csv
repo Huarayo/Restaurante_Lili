@@ -1,0 +1,48 @@
+id,nombre,codigo,tipo,valor,categoria,productos,precio_combo,descripcion,foto,activa,inicio,fin,mensaje
+c1,Combo Pizza Nocturna,PIZZABIR,combo,,,"Especial, cerveza",23000,1 especial + 1 cerveza,,FALSE,2026-08-01,2026-08-31,
+p5,20% Verano,VERANO20,porcentaje,20,,,,20% en todo el menú,,FALSE,,,¡Aprovechá el verano!
+a,30% en pizzas,PIZZA30,porcentaje,30,Pizzas,,,30% OFF en todas las pizzas,,FALSE,,,Pizzas con descuento
+b,15% en bebidas,BEBI15,porcentaje,15,,Coca Cola,,descuento en cocacola fria,,FALSE,,,Bebidas más baratas
+z,Combo Pizza Nocturna,PIZZABIR,combo,,,"Especial, cerveza, cerveza",23000,PIZZA especial + 2 cervezas,,FALSE,,,Combo para la noche
+r,Combo Pasta,PASTACOM,combo,,,"Tallarines, Gaseosa",19500,Pasta + bebida,,FALSE,2026-08-01,2026-08-08,Combo pasta completo
+ed,Combo Familiar,FAMILIAR,combo,,,"Pizzas*2, Gaseosa*2",38000,2 pizzas + 2 gaseosas,,FALSE,,,Para toda la familia
+p7,Envío gratis,ENVIO0,monto,3000,,,,Envío gratis a domicilio solo bebidas,,FALSE,,,Sin costo de envío
+73,Dia del niño 3x1,NIÑONDK,3x1,,,Tallarines,,3x1 ya! aprovecha! solo en pizzas,https://drive.google.com/file/d/1uzV2KiZK6CIGroDTcic0Z7QqKssVk43c/view?usp=drive_link,FALSE,,,
+e4,25% de descuento en napolitana,NAPOLK,porcentaje,25,,Napolitana,,napolitana 25 off,,FALSE,,,
+,Combazo,YAKDKDK,combo,,,"Napolitana, Milanesa",19000,OFFFFFFFFF,,FALSE,,,
+dkjf,2 Lomos + Papas de Regalo,REGALOPAPA,combo,,,Lomo*2;Papas Chica,34000,aprovechahahahahhah,https://drive.google.com/file/d/1KMcbXhBGcmS3wDHxpshJ9pk-iGENczRE/view?usp=drive_link,TRUE,,,Ultimas 3
+,2 Muzarrelas + Papas de Regalado,FREEOKM,combo,,,Muzzarela*2; Papas Chica,40000,rapidisimo como cards,https://drive.google.com/file/d/12LhsvnV8ATAQHdXFaZQRbZS0xCOOrogh/view?usp=drive_link,TRUE,,,aprovecha
+,Hay Promo en Milanesa,DKELDK,2x1,,,Milanesa a Caballo,,,https://drive.google.com/file/d/1Uyi1Rsk8NTM2Kbm73esGnwNLQreS2hoQ/view?usp=drive_link,TRUE,,,no pierdas la oportunidad
+dfd,Hambur Kit,HAMBU,combo,,,"Queso,Carne*2; Papas Chica",24000,,https://drive.google.com/file/d/1qXForYK87qyFt_cSvdOx0Wa6sRY58FnK/view?usp=drive_link,TRUE,,,con todo
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,, ,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,,,,,,,,,,,,,
+,Columna,Qué es,¿Obligatoria?,,,,,,,,,,
+,id,Identificador interno de cada promo. El cliente no lo ve. Sirve para ordenar las promos en la hoja.,No,,,,,,,,,,
+,nombre,El título de la promo. Es lo que aparece grande en la tarjeta de la página.,"Sí (sin esto, la promo no se carga)",,,,,,,,,,
+,codigo,El código de la promo. El cliente no lo escribe: se muestra en la tarjeta y aparece en el pedido de WhatsApp para saber qué promo se usó.,Sí,,,,,,,,,,
+,tipo,"Define cómo se calcula el descuento. Puede ser: porcentaje (descuenta un %), monto (descuenta $ fijos) o combo (precio especial por llevar productos juntos).",Sí,,,,,,,,,,
+,valor,El número del descuento. En porcentaje es el % a descontar. En monto son los pesos a descontar. En combo no se usa.,"Sí, salvo en combos",,,,,,,,,,
+,categoria,"Limita el descuento a una sola categoría del menú. Si queda vacía, el descuento aplica a todo el pedido.",No,,,,,,,,,,
+,productos,"Solo para combo. Lista de productos que incluye el combo, separados por comas. Deben escribirse igual que en el menú. catalogo:2->cualquiera de ese catálogo con 2 ",Solo en combos,,,,,,,,,,
+,precio_combo,Solo para combo. El precio especial que se paga si están todos los productos del combo en el carrito.,Solo en combos,,,,,,,,,,
+,descripcion,Texto explicativo que se muestra en la tarjeta.,No,,,,,,,,,,
+,foto,"Link de la imagen de la tarjeta. Si queda vacía, se muestra una imagen por defecto.",No,,,,,,,,,,
+,activa,El interruptor. TRUE = la promo aparece en la página. FALSE = queda oculta sin borrarse.,Sí,,,,,,,,,,
+,inicio,"Fecha desde la cual la promo empieza a mostrarse. Si queda vacía, vale desde ya.",No,,,,,,,,,,
+,fin,"Fecha hasta la cual la promo se muestra. Si queda vacía, no vence. Al pasar la fecha, se oculta sola.",No,,,,,,,,,,
+,mensaje,Texto corto alternativo. Se usa si la descripcion queda vacía.,No,,,,,,,,,,
