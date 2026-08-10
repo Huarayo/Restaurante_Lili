@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,20 +16,21 @@
     
 </head>
 <body>
-    <header class="header">
+    <header class="header" id="inicio">
         <div class="container">
 
             <nav class="nav">
                 <div class="logo">
-                    <img src="" alt="" class="logo">
+                    <img src="./icon.png" alt="icono-lili" class="logo">
                 
                 </div>
 
                   <!-- LINKS -->
                 <div class="nav-links" id="navLinks">
                     <a href="#inicio" class="nav-link nav-link--active">Inicio</a>
-                    <a href="#menu" class="nav-link">Menu</a>
+                   
                     <a href="#promos" class="nav-link">Promos</a>
+                     <a href="#menu" class="nav-link">Menu</a>
                     <a href="#galeria" class="nav-link">Galería</a>
                     <a href="#contacto" class="nav-link">Contacto</a>
                 </div>
@@ -43,25 +44,27 @@
                     </button>
                 </div>
             </nav>
-
+            <div class="nav-overlay" id="navOverlay"></div>
 
             <div class="hero">
                 <div class="hero-content">
                                         <!-- Badge de estado -->
                     <div class="hero-badge" id="restaurantStatus">
-                        <span class="status-indicator"></span>
+                        <div class="status-indicator">
+                            <span class="dot"></span>
+                        </div>
                         <span class="status-text">Abierto ahora</span>
                         <span class="status-divider">•</span>
-                        <span class="delivery-time">Lunes-Viernes</span>
+                        <span class="delivery-time">Martes-Sábado</span>
                     </div>
                     <h1 class="hero-title">Sanwichería <span class="">Lili <span></span></h1>
                     
                     
                     <div class="hero-info">
-                        <p class="hero-subtitle">Auténtica cocina italiana</p>
+                        <p class="hero-subtitle">Lili te alimenta, te alegra y te salva la cena</p>
                         <span class="info-rating">
                             <i class="fas fa-star"></i>
-                            <strong>4.1 Reseña</strong>
+                            <strong>4.2 Reseña</strong>
                         </span>
 
                     </div>
@@ -77,7 +80,13 @@
         </div>
     </header>
 
-
+    <section class="promos" id="promos">
+        <h2 class="promo-title">Promos</h2>
+        <p class="promos-sub">Ofertas que se aprovechan</p>
+        <div class="promos-grid" id="promos-grid">
+            
+        </div>
+    </section>
 
     <section class="menu">
         <h2 class="title-menu">Menu</h2>
@@ -133,41 +142,42 @@
         </div>
         </div>
     </section>
-    <section class="promos" id="promos">
-        <h2 class="promo-title">Promos</h2>
-        <p class="promos-sub">Ofertas que se aprovechan</p>
-        <div class="promos-grid" id="promos-grid">
+
+
+<section class="galeria" id="galeria">
+    <div class="galeria-head">
+        <h2>Galería</h2>
+        <p class="eyebrown">Conocé nuestro espacio</p>
+    </div>
+    
+    <div class="galeria-filtros" id="filtros">
+        <!-- Los filtros se generan dinámicamente -->
+    </div>
+    
+    <div class="galeria-grid" id="galeriaGrid">
+        <!-- Las fotos se generan dinámicamente -->
+    </div>
+
+    <!-- Lightbox unificado (galería + promos) -->
+    <div class="ligthbox" id="ligthBox">
+        <button class="lb-close" id="lbClose"><i class="fas fa-times"></i></button>
+        <button class="lb-prev" id="lbPrev"><i class="fas fa-chevron-left"></i></button>
+        <button class="lb-next" id="lbNext"><i class="fas fa-chevron-right"></i></button>
+        
+        <div class="lb-content">
+            <img id="lbImg" src="" alt="">
             
-        </div>
-    </section>
-
-
-    <section class="galeria" id="galeria">
-        <div class="galeria-head">
-            <h2 >Galeria</h2>
-            <p>Sobre nosotros - Desde 2013 - ...</p>
-        </div>
-        <div class="galeria-filtros" id="filtros"></div>
-        <div class="galeria-grid" id="galeriaGrid"></div>
-
-        <div class="ligthbox" id="ligthBox">
-            <button class="lb-close" id="lbClose"><i class="fas fa-times"></i></button>
-            <button class="lb-prev" id="lbPrev"><i class="fas fa-chevron-left"></i></button>
-            <button class="lb-next" id="lbNext"><i class="fas fa-chevron-right"></i></button>
-            <div class="lb-content">
-                <img id="lbImg" src="" alt="">
-                <!-- <div class="lb-cation">
-                    <span class="lb-cat" id="lbCat"></span>
-                    <span id="lbDesc"></span>
-                </div> -->
-            </div>
+            <!-- Contenedor para info adicional (promos) -->
+            <div class="lb-extra-info" id="lbExtraInfo" style="display: none;"></div>
+            
             <div class="lb-counter" id="lbCounter"></div>
-    </section>
- 
+        </div>
+    </div>
+</section>
     <section class="contacto" id="contacto">
     <div class="contacto-head">
         <h2 class="title-promos">Contacto</h2>
-        <span class="eyebrown">Encontranos</s>
+        <span class="eyebrown">Encontranos</span>
     </div>
 
     <div class="contacto-wrap">
@@ -181,7 +191,7 @@
             <div class="dato-icon"><i class="fas fa-location-dot"></i></div>
             <div class="dato-text">
             <h4>Dirección</h4>
-            <p>Av. Colón 1842, Córdoba</p>
+            <p>Severo del Castillo 4297</p>
             <button class="dato-copy" id="copiarDireccion">Copiar dirección</button>
             </div>
         </div>
@@ -217,15 +227,16 @@
         </div>
 
         <div class="social-row">
-            <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-            <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-            <a href="#" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+            <a href="https://www.facebook.com/share/1ECDL1nWgq/" aria-label="Facebook"><i class="fab fa-facebook"></i></a>
+           
         </div>
         </div>
 
         <div class="mapa-wrap">
-    <iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d1463.7128513044847!2d-68.69739611991186!3d-32.90332861169687!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x967e121e9e66e93d%3A0x2ea66877143e7292!2sSevero%20del%20Castillo%204297%2C%20M5527%20Mendoza%2C%20Argentina!5e0!3m2!1ses-419!2sus!4v1786176486202!5m2!1ses-419!2sus" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-        <div class="mapa-pin"><i class="fas fa-location-dot"></i> El Padrino — Av. Colón 1842</div>
+    <iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d3349.8231414745405!2d-68.697456!3d-32.902844!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x967e121e6798c019%3A0x4956a3776800a66f!2sSandwicheria%20Lili!5e0!3m2!1ses-419!2sus!4v1786241543637!5m2!1ses-419!2sus" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="mapa-pin"><i class="fas fa-location-dot">
+        
+    </i> Severo del Castillo 4297</div>
         </div>
     </div>
     

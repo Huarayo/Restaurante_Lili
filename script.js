@@ -4,9 +4,13 @@
 // MOSTRAR MENU CARTA
 //=============================
 
-const WHATSAPP = "542613028655";
+const WHATSAPP = "542614717613";
 
-const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=0&single=true&output=csv';
+ 
+const CSV_URL_SERVER = '/api/menu';
+const PROMO_CSV_URL_SERVER = '/api/promos'
+// const CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=0&single=true&output=csv';
+// const PROMO_CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=1601814364&single=true&output=csv';
 
 const CACHE_KEY = 'menu_cache';
 const CACHE_TIME_KEY = 'menu_cache_time';
@@ -25,51 +29,95 @@ const fmt = n => "$" + n.toLocaleString('es-AR')
 // Valores en minutos desde el inicio del día:
 //   19:00 = 19*60 = 1140
 //   00:30 del día siguiente = 24*60 + 30 = 1470
+// =====================================
+// HORARIOS DE ATENCIÓN (compartidos por hero y contacto)
+// =====================================
+// 0=domingo ... 6=sábado | null = cerrado ese día
+// Ahora soporta MÚLTIPLES turnos por día (array de horarios)
+// Valores en minutos desde el inicio del día:
+//   11:30 = 11*60 + 30 = 690
+//   15:00 = 15*60 = 900
+//   19:30 = 19*60 + 30 = 1170
+//   00:00 = 24*60 = 1440
+
 const HORARIOS_SEMANA = {
-    0: null,                                      // Domingo cerrado
-    1: { abre: 19 * 60, cierra: 24 * 60 + 30 },   // Lunes 19:00-00:30
-    2: { abre: 19 * 60, cierra: 24 * 60 + 30 },   // Martes
-    3: { abre: 19 * 60, cierra: 24 * 60 + 30 },   // Miércoles
-    4: { abre: 19 * 60, cierra: 24 * 60 + 30 },   // Jueves
-    5: { abre: 19 * 60, cierra: 24 * 60 + 90 },   // Viernes 19:00-01:30
-    6: { abre: 10 * 60, cierra: 24 * 60 + 90 },   // Sábado 19:00-01:30
+    0: null ,// Domingo cerrado
+    1: null,  // Lunes cerrado
+    2: [  // Martes
+        { abre: 11 * 60 + 30, cierra: 15 * 60 },      // 11:30 - 15:00
+        { abre: 19 * 60 + 30, cierra: 24 * 60 }       // 19:30 - 00:00
+    ],
+    3: [  // Miércoles
+        { abre: 11 * 60 + 30, cierra: 15 * 60 },
+        { abre: 19 * 60 + 30, cierra: 24 * 60 }
+    ],
+    4: [  // Jueves
+        { abre: 11 * 60 + 30, cierra: 15 * 60 },
+        { abre: 19 * 60 + 30, cierra: 24 * 60 }
+    ],
+    5: [  // Viernes
+        { abre: 11 * 60 + 30, cierra: 15 * 60 },
+        { abre: 19 * 60 + 30, cierra: 24 * 60 }
+    ],
+    6: [  // Sábado
+        { abre: 11 * 60 + 30, cierra: 15 * 60 },
+        { abre: 19 * 60 + 30, cierra: 24 * 60 }
+    ]
 };
 
 const NOMBRES_DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const DIRECCION_RESTAURANTE = "Severo del Castillo 4297";
 
-// Convierte minutos a formato "HH:MM" (ej: 1140 → "19:00")
+// Convierte minutos a formato "HH:MM" (ej: 690 → "11:30")
 function fmtHora(mins) {
     const h = Math.floor((mins % (24 * 60)) / 60);
     const m = mins % 60;
     return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
 }
 
-// ¿Estamos abiertos AHORA? (maneja cierre pasada medianoche)
+// ¿Estamos abiertos AHORA? (maneja múltiples turnos y cierre pasada medianoche)
 function estaAbiertoAhora() {
     const ahora = new Date();
     const diaSemana = ahora.getDay();
-    const horarioDia = HORARIOS_SEMANA[diaSemana];
+    const horariosDia = HORARIOS_SEMANA[diaSemana];
 
-    if (!horarioDia) {
+    if (!horariosDia) {
         return { abierto: false, horario: null, dia: diaSemana };
     }
 
     const minAhora = ahora.getHours() * 60 + ahora.getMinutes();
-    const cruzaMedianoche = horarioDia.cierra > 24 * 60;
-    const cierraNormalizado = cruzaMedianoche ? horarioDia.cierra - 24 * 60 : horarioDia.cierra;
 
-    let abierto;
-    if (cruzaMedianoche) {
-        abierto = minAhora >= horarioDia.abre || minAhora <= cierraNormalizado;
-    } else {
-        abierto = minAhora >= horarioDia.abre && minAhora <= horarioDia.cierra;
+    // Verificar cada turno del día
+    for (const turno of horariosDia) {
+        const cruzaMedianoche = turno.cierra > 24 * 60;
+        const cierraNormalizado = cruzaMedianoche ? turno.cierra - 24 * 60 : turno.cierra;
+
+        let abierto;
+        if (cruzaMedianoche) {
+            abierto = minAhora >= turno.abre || minAhora <= cierraNormalizado;
+        } else {
+            abierto = minAhora >= turno.abre && minAhora <= turno.cierra;
+        }
+
+        if (abierto) {
+            return { abierto: true, horario: turno, dia: diaSemana };
+        }
     }
 
-    return { abierto, horario: horarioDia, dia: diaSemana };
+    // Si no está en ningún turno, buscar el próximo turno de hoy
+    const proximoTurno = horariosDia.find(t => t.abre > minAhora);
+    
+    return { 
+        abierto: false, 
+        horario: proximoTurno || horariosDia[0], 
+        dia: diaSemana 
+    };
 }
 
 
+//=============================
+// MENU HAMBURGUESA
+//=============================
 //=============================
 // MENU HAMBURGUESA
 //=============================
@@ -77,46 +125,136 @@ function estaAbiertoAhora() {
 const navToggle = document.getElementById('navToggle');
 const navLinks = document.getElementById('navLinks');
 const nav = document.querySelector('.nav');
-navToggle.addEventListener('click', function() {
-    this.classList.toggle('active');
-    navLinks.classList.toggle('open');
-    document.body.classList.toggle('no-scroll');
+const navOverlay = document.getElementById('navOverlay');
+
+// Toggle del menú hamburguesa
+navToggle.addEventListener('click', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const isOpen = navLinks.classList.contains('open');
+    
+    if (isOpen) {
+        cerrarMenuMobile();
+    } else {
+        abrirMenuMobile();
+    }
 });
-window.addEventListener('scroll', () => {
-    nav.classList.toggle('scrolled', window.scrollY > 80);
-})
+
+// Abrir menú
+function abrirMenuMobile() {
+    navToggle.classList.add('active');
+    navLinks.classList.add('open');
+    navOverlay.classList.add('show');
+    document.body.classList.add('no-scroll');
+
+     // Detectar sección actual cuando se abre el menú
+    detectarSeccionActiva();
+}
+
+// Cerrar menú
+function cerrarMenuMobile() {
+    navToggle.classList.remove('active');
+    navLinks.classList.remove('open');
+    navOverlay.classList.remove('show');
+    document.body.classList.remove('no-scroll');
+}
+
+// Cerrar al hacer click en el overlay
+navOverlay.addEventListener('click', cerrarMenuMobile);
+
+// Cerrar al hacer click en un link del menú
 document.querySelectorAll('.nav-link').forEach(function(link) {
     link.addEventListener('click', function() {
-        navToggle.classList.remove('active');
-        navLinks.classList.remove('open');
-        document.body.classList.remove('no-scroll');
+        cerrarMenuMobile();
+        // No prevenimos el default para que el anchor funcione
     });
 });
 
+// Cerrar con tecla ESC
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && navLinks.classList.contains('open')) {
+        cerrarMenuMobile();
+    }
+});
 
-//============================
-//HORARIO ABIERTO
-//============================
+// Efecto scroll: nav compacto al bajar
+window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 50);
+
+    detectarSeccionActiva();
+});
+
+// Detectar qué sección está visible y marcar el link correspondiente
+function detectarSeccionActiva() {
+    const secciones = document.querySelectorAll('section[id], .hero[id]');
+    const links = document.querySelectorAll('.nav-link');
+    
+    // Offset para considerar el navbar sticky (ajustar según la altura de tu nav)
+    const offset = 150;
+    
+    let seccionActual = '';
+    
+    secciones.forEach(seccion => {
+        const seccionTop = seccion.offsetTop;
+        const seccionHeight = seccion.clientHeight;
+        
+        // Si el scroll está dentro de esta sección
+        if (window.scrollY >= (seccionTop - offset) && 
+            window.scrollY < (seccionTop + seccionHeight - offset)) {
+            seccionActual = seccion.getAttribute('id');
+        }
+    });
+    
+    // Actualizar clases active
+    links.forEach(link => {
+        link.classList.remove('nav-link--active');
+        
+        const href = link.getAttribute('href');
+        if (href === `#${seccionActual}`) {
+            link.classList.add('nav-link--active');
+        }
+    });
+}
+
+// Detectar sección activa al cargar
+detectarSeccionActiva();
+
 //============================
 //HORARIO ABIERTO (HERO + CONTACTO)
 //============================
 // Actualiza el badge del HERO (arriba)
 function actualizarEstado() {
     const badge = document.getElementById('restaurantStatus');
-    if(!badge) return;
+    if (!badge) return;
 
     const textoEstado = badge.querySelector('.status-text');
     const indicator = badge.querySelector('.status-indicator');
+    const divider = badge.querySelector('.status-divider');
+    const deliveryTime = badge.querySelector('.delivery-time');
 
-    const { abierto } = estaAbiertoAhora();
+    const { abierto, horario } = estaAbiertoAhora();
 
-    if(abierto) {
+    if (abierto) {
         textoEstado.textContent = "Abierto ahora";
-        indicator.style.background = '#10B981';
+        indicator.classList.remove('cerrado');
+        indicator.classList.add('abierto');
+        indicator.style.animation = ''; // reactiva la animación CSS
+        
+        // Mostrar horario actual
+        if (horario && deliveryTime) {
+            deliveryTime.textContent = `Hasta ${fmtHora(horario.cierra)}`;
+        }
     } else {
         textoEstado.textContent = "Cerrado";
-        indicator.style.background = '#EF4444';
-        indicator.style.animation = 'none'
+        indicator.classList.remove('abierto');
+        indicator.classList.add('cerrado');
+        indicator.style.animation = 'none'; // detiene el pulso
+        
+        // Mostrar próxima apertura
+        if (horario && deliveryTime) {
+            deliveryTime.textContent = `Abre a las ${fmtHora(horario.abre)}`;
+        }
     }
 }
 
@@ -149,16 +287,27 @@ function pintarHorariosContacto() {
     const diaHoy = new Date().getDay();
     const hHoy = HORARIOS_SEMANA[diaHoy];
 
-    horarioHoyEl.textContent = hHoy
-        ? `Hoy: ${fmtHora(hHoy.abre)} a ${fmtHora(hHoy.cierra)}`
-        : 'Hoy: cerrado';
+    // Mostrar horarios de hoy
+    if (!hHoy) {
+        horarioHoyEl.textContent = 'Hoy: cerrado';
+    } else {
+        const turnosHoy = hHoy.map(t => `${fmtHora(t.abre)} a ${fmtHora(t.cierra)}`).join(' y ');
+        horarioHoyEl.textContent = `Hoy: ${turnosHoy}`;
+    }
 
+    // Lista completa de la semana
     listaEl.innerHTML = Object.keys(HORARIOS_SEMANA).map(dia => {
-        const h = HORARIOS_SEMANA[dia];
+        const horarios = HORARIOS_SEMANA[dia];
         const esHoy = parseInt(dia) === diaHoy;
+        
+        let horarioTexto = 'Cerrado';
+        if (horarios) {
+            horarioTexto = horarios.map(t => `${fmtHora(t.abre)}–${fmtHora(t.cierra)}`).join(' | ');
+        }
+        
         return `<div class="horario-fila ${esHoy ? 'hoy' : ''}">
             <span>${NOMBRES_DIAS[dia]}</span>
-            <span>${h ? fmtHora(h.abre) + ' – ' + fmtHora(h.cierra) : 'Cerrado'}</span>
+            <span>${horarioTexto}</span>
         </div>`;
     }).join('');
 }
@@ -428,12 +577,12 @@ function renderControls(id) {
     if(qty == 0) {
         //solo boton + si no hay nada en el carrito
         // data-action y data-id sirviran para delegación de eventos
-        el.innerHTML = `<button class="btn-add" data-action="add" data-id=${id}>+</button>`
+        el.innerHTML = `<button class="btn-add" data-action="add" data-id="${id}">+</button>`
     } else {
         // si existe algo en carrito
         el.innerHTML=`
             <div class="qty-box">
-                <button data-action="remove" data-id="${id}">-<button>
+                <button data-action="remove" data-id="${id}">–</button>
                 <span class="qty-num">${qty}</span>
                 <button data-action="add" data-id="${id}">+</button>
             </div>
@@ -637,60 +786,49 @@ async function cargarMenu() {
 
     if (!contenedor) return;
 
-    // 1. Cargar desde LocalStorage para mostrar rápido //no es cache no confundir(se carga automatico)
-    const cacheData = localStorage.getItem(CACHE_KEY);//buscar datos guardados
+    // 1. Cargar desde LocalStorage para mostrar rápido
+    const cacheData = localStorage.getItem(CACHE_KEY);
     let hayCache = false;
 
-    if (cacheData) {//si hay datos guardados...
+    if (cacheData) {
         try {
-            // lo convierte de texto a objeto
             const productos = JSON.parse(cacheData);
             if (productos && productos.length > 0) {
-                renderizarMenu(productos); //muestra el menú rapidisimo
-                hayCache = true; //marcar que hay cache
+                renderizarMenu(productos);
+                hayCache = true;
             }
         } catch (e) {
             console.error('Error en caché:', e);
         }
-    }
+    } 
 
-    // 2. Fetch Google Sheets
+
+    // Petición a la API Vercel
     try {
-        const respuesta = await fetch(CSV_URL);
-        if (!respuesta.ok) throw new Error(`HTTP Error ${respuesta.status}`);
+        const productos = await fetchSeguro(CSV_URL_SERVER);
 
-        const texto = await respuesta.text();
-        const productos = parsearCSV(texto);
-
-        if (productos && productos.length > 0) {
+        if (productos.length > 0) {
             localStorage.setItem(CACHE_KEY, JSON.stringify(productos));
-            localStorage.setItem(CACHE_TIME_KEY, Date.now().toString());
-
             renderizarMenu(productos);
             if (mensajeOffline) mensajeOffline.style.display = 'none';
         } else {
-            throw new Error('Sin datos en el archivo cargado.');
+            throw new Error('Menú vacío');
         }
     } catch (error) {
-        console.error('Error al cargar datos:', error.message);
-
+        console.error('Error cargando menú:', error.message);
         if (!hayCache) {
             contenedor.innerHTML = `
                 <div class="error">
-                    ⚠️ No se pudo cargar el menú.<br>
-                    Verificá la  de Google o tu conexión a internet.
-                </div>
-            `;
+                    ⚠️ No se pudo cargar el menú. Verificá tu conexión a internet.
+                </div>`;
         } else if (mensajeOffline) {
             mensajeOffline.style.display = 'block';
         }
     }
 
-
-    renderCartBar();
-    renderDrawer();
+    if (typeof renderCartBar === 'function') renderCartBar();
+    if (typeof renderDrawer === 'function') renderDrawer();
 }
-
 //si no existe no ejecutes -> ?
 // document.getElementById('categories-wrapper')?.addEventListener('click', (e) => {
 //     //elemento exacto donde se hizo click //buscar hacia arriba(contenedor )  el elemento que tiene esa clase
@@ -715,10 +853,18 @@ async function cargarMenu() {
 
 
 // ============================
-// PROMOS
+// PETICION API 
 // =============================
+// Helper de Petición
+async function fetchSeguro(url) {
+    const respuesta = await fetch(url);
+    if (!respuesta.ok) throw new Error(`HTTP Error ${respuesta.status}`);
 
+    const data = await respuesta.json();
+    if (!data.success || !Array.isArray(data.data)) throw new Error('Estructura de respuesta inválida');
 
+    return data.data;
+}
 
 
 // ==============================
@@ -735,7 +881,6 @@ let codigoAplicado = null;
 async function cargarPromos() {
     const cacheData = localStorage.getItem(PROMO_CACHE_KEY);
 
-    // Usa cache para mostrar rápido
     if (cacheData) {
         try {
             procesarPromos(JSON.parse(cacheData));
@@ -745,22 +890,167 @@ async function cargarPromos() {
     }
 
     try {
-        const respuesta = await fetch(PROMO_CSV_URL);
-        console.log(respuesta)
-        if (!respuesta.ok) throw new Error(`HTTP Error ${respuesta.status}`);
-
-        const texto = await respuesta.text();
-        const promos = parsearCSV(texto);
+        const promos = await fetchSeguro(PROMO_CSV_URL_SERVER);  // ✅ Ya viene parseado
 
         if (promos && promos.length > 0) {
             localStorage.setItem(PROMO_CACHE_KEY, JSON.stringify(promos));
             procesarPromos(promos);
+            console.log(`🎁 Promos cargadas (${promos.length})`);
         }
     } catch (error) {
         console.error('Error al cargar promos:', error.message);
     }
 }
 
+// ==========================================
+// SEPARADOR INTELIGENTE DE PRODUCTOS
+// ==========================================
+// Acepta ";" o "," como separador.
+// Si el texto tiene ";", usa ";" (ideal para nombres con coma).
+// Si no, usa "," (compatibilidad con lo viejo).
+function splitProductos(str) {
+    const s = String(str || '');
+    const separador = ";";
+    return s
+        .split(separador)
+        .map(n => n.trim())
+        .filter(n => n !== '');
+}
+
+// ==========================================
+// AGREGAR COMBO COMPLETO AL CARRITO (1 clic)
+// ==========================================
+// Carga todos los productos de la promo al carrito,
+// aplica el código automáticamente y abre el drawer
+// para que el cliente pueda sacar/agregar lo que quiera.
+
+function agregarPromoAlCarrito(index) {
+    console.log(`🛒 Click en "Agregar al pedido" - index: ${index}`);
+    
+    const promo = promosActivas[index];
+    if (!promo) {
+        console.error(`❌ Promo no encontrada en index ${index}`);
+        return;
+    }
+    
+    console.log(`✅ Promo encontrada:`, promo.nombre);
+    console.log(`📦 Productos requeridos:`, promo.productos);
+    console.log(`🏷️ Tipo:`, promo.tipo);
+
+    const tipo = String(promo.tipo || '').toLowerCase();
+    const idsAgregados = [];
+
+    // 1. Agregar los productos del paquete (campo "productos")
+    const partes = splitProductos(promo.productos).map(n => n.toLowerCase());
+
+    console.log(`🔍 Buscando productos:`, partes);
+
+    for (const parte of partes) {
+        const [nombreRaw, cantRaw] = parte.split('*');
+        const nombre = String(nombreRaw || '').trim().toLowerCase();
+        let cantidad = parseInt(cantRaw) || 1;
+
+        // Si es 2x1, 3x1, etc → cargar N unidades para que aplique el descuento
+        if (tipo.includes('x1')) {
+            const n = parseInt(tipo) || 2;
+            cantidad = Math.max(cantidad, n);
+        }
+        if (!nombre) continue;
+
+        console.log(`🔎 Buscando: "${nombre}" x${cantidad}`);
+
+        // ¿Existe como producto exacto?
+        let entry = Object.entries(catalogo).find(([id, p]) =>
+            String(p.nombre || '').trim().toLowerCase() === nombre
+        );
+
+        if (entry) {
+            console.log(`✅ Encontrado por nombre:`, entry[0], entry[1].nombre);
+        } else {
+            // ¿No? Busco por categoría y agarro el más barato
+            entry = Object.entries(catalogo)
+                .filter(([id, p]) => String(p.categoria || '').trim().toLowerCase() === nombre)
+                .sort((a, b) => a[1].precio - b[1].precio)[0];
+            
+            if (entry) {
+                console.log(`✅ Encontrado por categoría:`, entry[0], entry[1].nombre);
+            } else {
+                console.warn(`⚠️ NO encontrado: "${nombre}"`);
+            }
+        }
+
+        if (entry) {
+            cart[entry[0]] = (cart[entry[0]] || 0) + cantidad;
+            idsAgregados.push(entry[0]);
+        }
+    }
+
+    // 2. Si es promo de REGALO, agrego también el regalo
+    if (tipo === 'regalo') {
+        const catRegalo = String(promo.categoria || '').trim().toLowerCase();
+        console.log(`🎁 Buscando regalo en categoría:`, catRegalo);
+        
+        const regalo = Object.entries(catalogo)
+            .filter(([id, p]) => String(p.categoria || '').trim().toLowerCase() === catRegalo)
+            .sort((a, b) => a[1].precio - b[1].precio)[0];
+
+        if (regalo) {
+            console.log(`✅ Regalo encontrado:`, regalo[0], regalo[1].nombre);
+            cart[regalo[0]] = (cart[regalo[0]] || 0) + 1;
+            idsAgregados.push(regalo[0]);
+        } else {
+            console.warn(`⚠️ No se encontró regalo en categoría "${catRegalo}"`);
+        }
+    }
+
+    console.log(`📊 IDs agregados:`, idsAgregados);
+    console.log(`🛍️ Cart final:`, JSON.parse(JSON.stringify(cart)));
+
+    if (idsAgregados.length === 0) {
+        console.error(`❌ No se agregó nada al carrito`);
+        mostrarNotificacion('No se encontraron productos para esta promo');
+        return;
+    }
+
+    // 3. Aplicar el código AUTOMÁTICAMENTE
+    codigoAplicado = promo;
+    console.log(`✅ Código aplicado:`, promo.codigo);
+
+    // 4. Actualizar UI
+    idsAgregados.forEach(id => renderControls(id));
+    renderCartBar();
+    renderDrawer();
+    renderizarPromos();
+
+    mostrarNotificacion(`🛒 "${promo.nombre}" agregado al pedido`);
+    openDrawer();
+}
+
+// ==========================================
+// PEDIR PROMO DIRECTO POR WHATSAPP
+// ==========================================
+// Abre WhatsApp con el mensaje ya armado (sin pasar por el carrito)
+function pedirPromoPorWhatsapp(index) {
+    const promo = promosActivas[index];
+    if (!promo) return;
+
+    const tipo = String(promo.tipo || '').toLowerCase();
+
+    let msg = `Hola! Quiero pedir esta promo \n\n`;
+    msg += ` ${promo.nombre}\n`;
+
+    // Lista lo que incluye (limpiando el *1, *2)
+    splitProductos(promo.productos).map(n => n.toLowerCase());
+
+    if (tipo === 'regalo') {
+        msg += `• ${promo.categoria || 'Regalo'} GRATIS \n`;
+    }
+
+    msg += `\nCódigo: ${promo.codigo || ''}`;
+
+    const url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank');
+}
 
 function parseFecha(str) {
     if (!str) return null;
@@ -847,6 +1137,7 @@ function renderizarPromos() {
         if (tipo === 'porcentaje') badge = `${valor}% OFF`;
         if (tipo === 'monto') badge = `-${fmt(valor)}`;
         if (tipo === 'combo') badge = 'COMBO';
+        if (tipo === 'regalo') badge = "REGALO"
         if (tipo.includes('x1')) badge = tipo.toUpperCase();
 
 
@@ -880,11 +1171,7 @@ function renderizarPromos() {
             // calculamos precio individual sumando los productos
             // Separamos los productos del combo por comas
             // Ej: "Especial, cerveza" -> ["Especial", "cerveza"]
-            const partes = String(promo.productos || '')
-            .split(',')
-            .map(n => n.trim().toLowerCase())
-            .filter(p => p !== '');
-
+            const partes = splitProductos(promo.productos).map(n => n.toLowerCase());
             //cuanto costaria los productos por separado
             let sumaIndividual = 0;
         
@@ -924,6 +1211,81 @@ function renderizarPromos() {
                         <span class="precio-ahora">$${precioCombo.toLocaleString('es-AR')}</span>
                     </div>
                 `;       
+            }
+        }
+        else if (tipo.includes('x1') && promo.productos) {
+            const n = parseInt(tipo) || 2;  // 2 para 2x1, 3 para 3x1
+            const productosPromo = splitProductos(promo.productos).map(n => n.toLowerCase());
+
+            if (productosPromo.length > 0) {
+                let precioUnitario = 0;
+
+                // Buscar el precio del producto
+                for (const nombre of productosPromo) {
+                    const [nombreRaw, cantRaw] = nombre.split('*');
+                    const nom = String(nombreRaw || '').trim();
+                    
+                    const prod = Object.values(catalogo).find(p =>
+                        String(p.nombre || '').trim().toLowerCase() === nom
+                    );
+
+                    if (prod) {
+                        precioUnitario = prod.precio;
+                        break;
+                    }
+                }
+
+                if (precioUnitario > 0) {
+                    const precioAntes = precioUnitario * n;   // pagaría N unidades
+                    const precioAhora = precioUnitario;       // paga solo 1
+
+                    preciosHtml = `
+                        <div class="precios-promo">
+                            <span class="precio-antes">$${precioAntes.toLocaleString('es-AR')}</span>
+                            <span class="precio-ahora">$${precioAhora.toLocaleString('es-AR')}</span>
+                        </div>
+                    `;
+                }
+            }
+        }
+      
+ 
+
+        // CASO 2: PORCENTAJE o MONTO en productos específicos (no categoría)
+        else if ((tipo === 'porcentaje' || tipo === 'monto') && promo.productos) {
+            const productosPromo = splitProductos(promo.productos).map(n => n.toLowerCase());
+
+            // Solo mostrar si hay productos específicos (no categoría vacía)
+            if (productosPromo.length > 0 && !promo.categoria) {
+                let sumaOriginal = 0;
+                let sumaConDescuento = 0;
+
+                for (const nombre of productosPromo) {
+                    const prod = Object.values(catalogo).find(p =>
+                        String(p.nombre || '').trim().toLowerCase() === nombre.toLowerCase()
+                    );
+
+                    if (prod) {
+                        sumaOriginal += prod.precio;
+
+                        if (tipo === 'porcentaje') {
+                            const descuento = prod.precio * (valor / 100);
+                            sumaConDescuento += prod.precio - descuento;
+                        } else if (tipo === 'monto') {
+                            // Para monto, repartir proporcionalmente
+                            sumaConDescuento += Math.max(0, prod.precio - valor);
+                        }
+                    }
+                }
+
+                if (sumaOriginal > sumaConDescuento) {
+                    preciosHtml = `
+                        <div class="precios-promo">
+                            <span class="precio-antes">$${sumaOriginal.toLocaleString('es-AR')}</span>
+                            <span class="precio-ahora">$${Math.round(sumaConDescuento).toLocaleString('es-AR')}</span>
+                        </div>
+                    `;
+                }
             }
         }
 
@@ -980,6 +1342,14 @@ function renderizarPromos() {
                             ? `<button class="btn-promo-applied" disabled>✓ Aplicado</button>`
                             : `<button class="btn-apply-promo" data-promo-index="${index}">Aplicar</button>`
                         }
+                        ${(tipo === 'combo' || tipo === 'regalo' || tipo.includes('x1')) ? `
+                            <button class="btn-add-promo" data-add-index="${index}">
+                                <i class="fas fa-cart-plus"></i> Agregar al pedido
+                            </button>
+                            <button class="btn-wa-promo" data-wa-index="${index}">
+                                <i class="fab fa-whatsapp"></i> Pedir directo
+                            </button>
+                        ` : ''}
                     </div>
                 </div>
             </div>
@@ -1040,66 +1410,63 @@ function descuentoNx1(n) {
 }
 
 function calcularDescuento() {
-    // Si no hay promo aplicada, el descuento es 0
     if (!codigoAplicado) return 0;
 
-    // Convertimos el tipo a minúsculas para comparar fácil
-    // Ej: "Porcentaje" → "porcentaje"
+ 
     const tipo = String(codigoAplicado.tipo || '').toLowerCase();
+    if (tipo === 'combo') return descuentoCombo();
+    if (tipo === 'regalo') return descuentoRegalo();
 
-    // Si es un COMBO, usamos función especial
-    if (tipo === 'combo') {
-        return descuentoCombo();
-    }
-        
-    // 2x1, 3x1, etc: el número antes de "x1" es el N
     if (tipo.includes('x1')) {
         const n = parseInt(tipo) || 2;
         return descuentoNx1(n);
     }
-    // ====================
-    // PORCENTAJE O MONTO
-    // ====================
 
-    // Sacamos el valor numérico (ej: 20 o 500)
-    // Si no hay valor, usamos 0 para que no rompa
+    // ====================
+    // PORCENTAJE O MONTO (versión mejorada)
+    // ====================
     const valor = parseFloat(codigoAplicado.valor) || 0;
+    const categoriaPromo = String(codigoAplicado.categoria || '').trim().toLowerCase();
+ 
+    const productosPromo = splitProductos(codigoAplicado.productos).map(n => n.toLowerCase());
 
-    // Sacamos la categoría a la que aplica (ej: "Pizzas")
-    // .trim() saca espacios, .toLowerCase() pasa a minúsculas
-    const categoria = String(codigoAplicado.categoria || '').trim().toLowerCase();
-
-    // Acá vamos a sumar SOLO los productos que entran en el descuento
+ 
+    // 🔑 NUEVA LÓGICA: si hay productos listados, usarlos como filtro
+    // (aunque categoria esté vacía, solo descuenta esos productos)
     let totalAplicable = 0;
 
-    // Object.entries(cart) convierte el carrito en array:
-    // { prod1: 2, prod2: 1 } → [['prod1', 2], ['prod2', 1]]
     Object.entries(cart).forEach(([id, qty]) => {
-        const item = catalogo[id];  // Buscamos el producto en el catálogo
-        if (!item) return;          // Si no existe, saltamos
+        const item = catalogo[id];
+        if (!item) return;
 
-        // Categoría del producto (ej: "pizzas")
         const catItem = String(item.categoria || '').trim().toLowerCase();
+        const nomItem = String(item.nombre || '').trim().toLowerCase();
 
-        // ¿Este producto entra en el descuento?
-        // - Si categoria está vacía → aplica a TODO
-        // - Si categoria es "todo" → aplica a TODO
-        // - Si coincide con la del producto → aplica
-        if (!categoria || categoria === 'todo' || catItem === categoria) {
-            totalAplicable += qty * item.precio;  // Sumamos al total
+        let aplica = false;
+
+        // Caso 1: hay productos listados → solo aplica a esos
+        if (productosPromo.length > 0) {
+            aplica = productosPromo.some(p => p === nomItem || p === catItem);
+        }
+        // Caso 2: no hay productos pero sí categoría → filtra por categoría
+        else if (categoriaPromo && categoriaPromo !== 'todo') {
+            aplica = catItem === categoriaPromo;
+        }
+        // Caso 3: todo vacío o "todo" → aplica a todo
+        else {
+            aplica = true;
+        }
+
+        if (aplica) {
+            totalAplicable += qty * item.precio;
         }
     });
 
-    // Según el tipo, calculamos el descuento final
     if (tipo === 'porcentaje') {
-        // Ej: 20% de $10.000 = $2.000
         return totalAplicable * (valor / 100);
     }
     
     if (tipo === 'monto') {
-        // Ej: descuento de $500, pero si el total es $300, 
-        // Math.min devuelve el menor: $300
-        // (no podemos descontar más de lo que cuesta)
         return Math.min(valor, totalAplicable);
     }
 
@@ -1107,14 +1474,62 @@ function calcularDescuento() {
 }
 
 
+// ==========================================
+// DESCUENTO TIPO REGALO
+// ==========================================
+// Requisitos (en Excel columna "productos"):
+//   "2 lomos*1" = necesita 2 lomos para aplicar
+// Regalo (en Excel columna "categoria"):
+//   "papas" = la papa más barata sale gratis
+function descuentoRegalo() {
+    // 1. Verificar que el carrito cumple el requisito
+    const requisitos   = splitProductos(codigoAplicado.productos).map(n => n.toLowerCase());
+
+    for (const req of requisitos) {
+        const [nombreRaw, cantRaw] = req.split('*');
+        const nombre = String(nombreRaw || '').trim();
+        const cantidad = parseInt(cantRaw) || 1;
+        if (!nombre) continue;
+
+        // Buscar cantidad en carrito (por nombre exacto o por categoría)
+        let qtyEnCarrito = 0;
+        Object.entries(cart).forEach(([id, q]) => {
+            const item = catalogo[id];
+            if (!item) return;
+            const nom = String(item.nombre || '').trim().toLowerCase();
+            const cat = String(item.categoria || '').trim().toLowerCase();
+            if (nom === nombre || cat === nombre) qtyEnCarrito += q;
+        });
+
+        if (qtyEnCarrito < cantidad) return 0; // no cumple requisito
+    }
+
+    // 2. Buscar el regalo en el carrito (por categoría)
+    const catRegalo = String(codigoAplicado.categoria || '').trim().toLowerCase();
+    if (!catRegalo) return 0;
+
+    const preciosRegalo = [];
+    Object.entries(cart).forEach(([id, qty]) => {
+        const item = catalogo[id];
+        if (!item) return;
+        if (String(item.categoria || '').trim().toLowerCase() === catRegalo) {
+            for (let i = 0; i < qty; i++) preciosRegalo.push(item.precio);
+        }
+    });
+
+    if (preciosRegalo.length === 0) return 0;
+
+    // 3. El más barato sale gratis
+    preciosRegalo.sort((a, b) => a - b);
+    return preciosRegalo[0];
+}
+
+
 function descuentoCombo() {
 
     // Convertimos "milanesa,papas,coca" en array:
     // ["milanesa", "papas", "coca"]
-    const partes = String(codigoAplicado.productos || '')
-        .split(',')                    // Separa por comas
-        .map(n => n.trim().toLowerCase())  // Limpia espacios y minúsculas
-        .filter(n => n !== '');        // Saca los vacíos
+    const partes = splitProductos(codigoAplicado.productos).map(n => n.toLowerCase());    // Saca los vacíos
 
     // Precio especial del combo (ej: $12.000)
     const precioCombo = parseFloat(codigoAplicado.precio_combo) || 0;
@@ -1152,6 +1567,9 @@ function descuentoCombo() {
     // Math.max(0, ...) asegura que nunca sea negativo
     return Math.max(0, suma - precioCombo);
 }
+
+
+
 function sumaPorNombreExacto(nombre, cantidad) {
     const entry = Object.entries(cart).find(([id, qty]) => {
         const item = catalogo[id];
@@ -1238,11 +1656,11 @@ function driveToDirect(url) {
 // - size: tamaño en el grid (big=2x2, wide=2x1, tall=1x2, vacío=1x1)
 // - icono: ícono de Font Awesome si falla la imagen
 const fotos = [
-    { img: "https://drive.google.com/file/d/1nr4d0-CbadUDo5Jdxx2RrxZ38epTKV-R/view?usp=drive_link", cat: "ambiente", desc: "El salón principal", size: "big",   icono: "fa-store" },
-    { img: "https://drive.google.com/file/d/1zauxhOmR_AXb7oURBD6MbftTFgabEIP9/view?usp=drive_link", cat: "platos",   desc: "Pizza Napolitana",    size: "",      icono: "fa-pizza-slice" },
-    { img: "https://drive.google.com/file/d/1_PiWyu7mFRy6kY-MEhR4o3v9W1HP9ido/view?usp=drive_link", cat: "platos",   desc: "Pastas caseras",      size: "tall",  icono: "fa-utensils" },
-    { img: "https://drive.google.com/file/d/1zauxhOmR_AXb7oURBD6MbftTFgabEIP9/view?usp=drive_link", cat: "ambiente", desc: "La barra",            size: "wide",  icono: "fa-wine-glass" },
-    { img: "https://drive.google.com/file/d/1lIr_8T-oDTIqU7xwIL8Jzia7m3_BIuZ9/view?usp=drive_link", cat: "equipo",   desc: "Nuestro equipo",      size: "",      icono: "fa-users" },
+    { img: "https://drive.google.com/file/d/1nr4d0-CbadUDo5Jdxx2RrxZ38epTKV-R/view?usp=drive_link", cat: "ambito", desc: "", size: "big",   icono: "fa-store" },
+    { img: "https://drive.google.com/file/d/1zauxhOmR_AXb7oURBD6MbftTFgabEIP9/view?usp=drive_link", cat: "platos",   desc: "",    size: "",      icono: "fa-pizza-slice" },
+    { img: "https://drive.google.com/file/d/1_PiWyu7mFRy6kY-MEhR4o3v9W1HP9ido/view?usp=drive_link", cat: "platos",   desc: "",      size: "tall",  icono: "fa-utensils" },
+    { img: "https://drive.google.com/file/d/1zauxhOmR_AXb7oURBD6MbftTFgabEIP9/view?usp=drive_link", cat: "ambiente", desc: "",            size: "wide",  icono: "fa-wine-glass" },
+    { img: "https://drive.google.com/file/d/1lIr_8T-oDTIqU7xwIL8Jzia7m3_BIuZ9/view?usp=drive_link", cat: "equipo",   desc: "",      size: "",      icono: "fa-users" },
     // { img: "https://drive.google.com/file/d/TU_ID_6/view", cat: "platos",   desc: "Postre de la casa",   size: "",      icono: "fa-ice-cream" },
     // { img: "https://drive.google.com/file/d/TU_ID_7/view", cat: "ambiente", desc: "La entrada",          size: "wide",  icono: "fa-door-open" },
     // { img: "https://drive.google.com/file/d/TU_ID_8/view", cat: "ambiente", desc: "Mesas al aire libre", size: "",      icono: "fa-chair" },
@@ -1252,11 +1670,11 @@ const fotos = [
 // --- Array de categorias para los filtros
 // los botones de filtro que aparecen arriba de la galeria
 const categoriasGaleria = [
-    { id: "todos", label: "Todos"},
-    { id: "ambiente", label: "Ambiente"},
-    { id: "platos", label: "Platos"},
-    { id: "equipo", label: "Equipo"},
-    { id: "cantantes", label: "Cantantes"}
+    // { id: "todos", label: "Todos"},
+    // { id: "ambiente", label: "Ambiente"},
+    // { id: "platos", label: "Platos"},
+    // { id: "equipo", label: "Equipo"},
+    // { id: "cantantes", label: "Cantantes"}
 ]
 
 // ------------------VARIABLES GLOBALES----
@@ -1377,45 +1795,171 @@ if(gridGaleria) {
     pintarFiltroGaleria();
     pintarGridGaleria();
 }
-
-
 // ==============================================
-// LIGTHBOX (visor de imagenes en grande)
+// LIGHTBOX UNIFICADO (galería + promos)
 // ==============================================
 
-
-// Elementos del ligthbox
+// Elementos del lightbox
 const ligthbox = document.getElementById('ligthBox');
 const lbImg = document.getElementById('lbImg');
-// const lbDesc = document.getElementById('lbDesc');
-// const lbCat = document.getElementById('lbCat');
-const lbCounter = document.getElementById('lbCounter')
+const lbCounter = document.getElementById('lbCounter');
+const lbExtraInfo = document.getElementById('lbExtraInfo');
+
 let idxActual = 0;
+let modoLightbox = 'galeria'; // 'galeria' o 'promo'
 
-
-// ---------------Abrir el ligthbox
+// --------- Abrir en modo GALERÍA ---------
 function abrirLigthbox(i) {
-    if(!ligthbox) return; //si no existe elemento
-    idxActual = i;      //guardamos que foto se clickeo
-    mostrarFoto();      // mostramos esa foto
-    ligthbox.classList.add('show');  //Mostramos esa foto
-    document.body.style.overflow = 'hidden'; // bloquear scroll
+    if (!ligthbox) return;
+    modoLightbox = 'galeria';
+    idxActual = i;
+    mostrarFoto();
+    configurarModoGaleria();
+    ligthbox.classList.add('show');
+    document.body.style.overflow = 'hidden';
 }
 
+// --------- Abrir en modo PROMO ---------
+function abrirLightboxPromo(promoIndex) {
+    const promo = promosActivas[promoIndex];
+    if (!promo || !ligthbox) return;
+    
+    modoLightbox = 'promo';
+    
+    // Preparar imagen
+    let fotoUrl = promo.foto && promo.foto.trim() ? promo.foto.trim() : './fail.png';
+    if (fotoUrl.includes('drive.google.com')) {
+        const match = fotoUrl.match(/\/d\/([^\/]+)/);
+        if (match && match[1]) {
+            fotoUrl = `https://lh3.googleusercontent.com/d/${match[1]}`;
+        }
+    }
+    
+    lbImg.src = fotoUrl;
+    lbImg.alt = promo.nombre || 'Promo';
+    lbImg.classList.remove('loading');
+    lbImg.classList.add('loaded');
+    
+    configurarInfoPromo(promo, promoIndex);
+    configurarModoPromo();
+    
+    ligthbox.classList.add('show');
+    document.body.style.overflow = 'hidden';
+}
+
+// --------- Configurar modo GALERÍA (con navegación) ---------
+function configurarModoGaleria() {
+    ligthbox.classList.remove('has-extra');
+    lbExtraInfo.style.display = 'none';
+    document.getElementById('lbPrev').style.display = '';
+    document.getElementById('lbNext').style.display = '';
+    lbCounter.style.display = '';
+}
+
+// --------- Configurar modo PROMO (sin navegación) ---------
+function configurarModoPromo() {
+    ligthbox.classList.add('has-extra');
+    lbExtraInfo.style.display = 'block';
+    document.getElementById('lbPrev').style.display = 'none';
+    document.getElementById('lbNext').style.display = 'none';
+    lbCounter.style.display = 'none';
+}
+
+// --------- Llenar info de la promo ---------
+function configurarInfoPromo(promo, promoIndex) {
+    let metaHtml = '';
+    
+    if (promo.codigo) {
+        metaHtml += `
+            <div class="lb-extra-meta-item">
+                <i class="fas fa-tag"></i>
+                <span>Código: <strong>${escapeHTML(promo.codigo)}</strong></span>
+            </div>
+        `;
+    }
+    
+    if (promo.fin) {
+        const fecha = new Date(promo.fin);
+        if (!isNaN(fecha.getTime())) {
+            const fechaFormateada = fecha.toLocaleDateString('es-AR', {
+                day: '2-digit',
+                month: 'short'
+            });
+            metaHtml += `
+                <div class="lb-extra-meta-item">
+                    <i class="fas fa-calendar"></i>
+                    <span>Vence: ${fechaFormateada}</span>
+                </div>
+            `;
+        }
+    }
+    
+    const tipo = String(promo.tipo || '').toLowerCase();
+    let tipoTexto = '';
+    if (tipo === 'porcentaje') tipoTexto = `${promo.valor}% de descuento`;
+    else if (tipo === 'monto') tipoTexto = `$${promo.valor} de descuento`;
+    else if (tipo === 'combo') tipoTexto = 'Combo especial';
+    else if (tipo === 'regalo') tipoTexto = 'Producto de regalo';
+    else if (tipo.includes('x1')) tipoTexto = tipo.toUpperCase();
+    
+    if (tipoTexto) {
+        metaHtml += `
+            <div class="lb-extra-meta-item">
+                <i class="fas fa-percent"></i>
+                <span>${tipoTexto}</span>
+            </div>
+        `;
+    }
+    
+    // Botones
+    let actionsHtml = `
+        <button class="lb-btn-apply" data-promo-index="${promoIndex}">
+            <i class="fas fa-check"></i> Aplicar descuento
+        </button>
+    `;
+    
+    if (tipo === 'combo' || tipo === 'regalo') {
+        actionsHtml += `
+            <button class="lb-btn-add" data-add-index="${promoIndex}">
+                <i class="fas fa-cart-plus"></i> Agregar al pedido
+            </button>
+        `;
+    }
+    
+    actionsHtml += `
+        <button class="lb-btn-whatsapp" data-wa-index="${promoIndex}">
+            <i class="fab fa-whatsapp"></i> Pedir por WhatsApp
+        </button>
+    `;
+    
+    lbExtraInfo.innerHTML = `
+        <h3>${escapeHTML(promo.nombre || 'Promo')}</h3>
+        <p>${escapeHTML(promo.descripcion || promo.mensaje || 'Sin descripción')}</p>
+        <div class="lb-extra-meta">${metaHtml}</div>
+        <div class="lb-extra-actions">${actionsHtml}</div>
+    `;
+}
+
+// --------- Cerrar lightbox (limpia todo) ---------
 function cerrarLigthbox() {
-    if(!ligthbox) return;
+    if (!ligthbox) return;
     ligthbox.classList.remove('show');
-    document.body.style.overflow = ''; // Desbloquear scroll
+    ligthbox.classList.remove('has-extra');
+    document.body.style.overflow = '';
+    modoLightbox = 'galeria';
+    lbExtraInfo.style.display = 'none';
+    document.getElementById('lbPrev').style.display = '';
+    document.getElementById('lbNext').style.display = '';
+    lbCounter.style.display = '';
 }
 
+// --------- Mostrar foto (solo galería) ---------
 function mostrarFoto() {
     const f = visibles[idxActual];
     const directUrl = driveToDirect(f.img);
     
-    // Mostrar loading state
     lbImg.classList.add('loading');
     
-    // Precargar la imagen
     const imgLoader = new Image();
     imgLoader.onload = () => {
         lbImg.src = directUrl;
@@ -1429,62 +1973,56 @@ function mostrarFoto() {
     imgLoader.src = directUrl;
     
     lbImg.alt = f.desc;
-    // lbDesc.textContent = f.desc;
-    // lbCat.textContent = f.cat;
     lbCounter.textContent = `${idxActual + 1} / ${visibles.length}`;
 }
 
-//------------Ir siguiente foto ----------
+// --------- Navegación (solo galería) ---------
 function siguienteFoto() {
-    // Usamos módulo para volver al inicio cuando llegamos al final
+    if (modoLightbox !== 'galeria') return;
     idxActual = (idxActual + 1) % visibles.length;
     mostrarFoto();
 }
 
-//-----------Ir a la foto anterior --------
 function anteriorFoto() {
-    //sumamos length antes de restar para evitar numero negativos
+    if (modoLightbox !== 'galeria') return;
     idxActual = (idxActual - 1 + visibles.length) % visibles.length;
     mostrarFoto();
-
 }
 
-//---------- EVENTOS DEL LIGTHBOX--------
-//no llamar directo. fuciones por referencia
-document.getElementById('lbClose')?.addEventListener('click', cerrarLigthbox)
+// --------- Event listeners ---------
+document.getElementById('lbClose')?.addEventListener('click', cerrarLigthbox);
 document.getElementById('lbNext')?.addEventListener('click', siguienteFoto);
-document.getElementById('lbPrev')?.addEventListener('click', anteriorFoto)
+document.getElementById('lbPrev')?.addEventListener('click', anteriorFoto);
 
-// ---------- TECLADO ----------
-// Atajos de teclado cuando el lightbox está abierto
+ligthbox?.addEventListener('click', e => {
+    if (e.target === ligthbox) cerrarLigthbox();
+});
+
+// --------- Teclado ---------
 document.addEventListener('keydown', e => {
-    if (!ligthbox.classList.contains('show')) return;  // Solo si el lightbox está visible
-    
-    if (e.key === 'Escape') cerrarLightbox();      // ESC cierra
-    if (e.key === 'ArrowRight') siguienteFoto();   // Flecha derecha → siguiente
-    if (e.key === 'ArrowLeft') anteriorFoto();     // Flecha izquierda → anterior
+    if (!ligthbox?.classList.contains('show')) return;
+    if (e.key === 'Escape') {
+        cerrarLigthbox();
+        return;
+    }
+    if (modoLightbox === 'galeria') {
+        if (e.key === 'ArrowRight') siguienteFoto();
+        if (e.key === 'ArrowLeft') anteriorFoto();
+    }
 });
 
-// ------------ SWIPE EN MOBILE ---------------------
-//detectar gestos de swipe izquierda/derecha en el ligthbox
-let touchStartX = 0; // donde empezó el dedo
-
-//cuando el dedo toca la pantalla
+// --------- Swipe (solo galería) ---------
+let touchStartX = 0;
 ligthbox?.addEventListener('touchstart', e => {
-    touchStartX = e.changedTouches[0].screenX; // guardamos la posicion x
+    touchStartX = e.changedTouches[0].screenX;
 });
 
-//cuando el dedo se levanta de la pantalla 
 ligthbox?.addEventListener('touchend', e => {
-    const diff = e.changedTouches[0].screenX - touchStartX
-
-    // si se movió mas de 50px a la derecha -> foto anterior
-    if(diff > 50) anteriorFoto();
-
-    //si se movió más de 50 pixeles a la izquierda -> foto siguiente
-    if(diff < -50) siguienteFoto()
-})
-
+    if (modoLightbox !== 'galeria') return;
+    const diff = e.changedTouches[0].screenX - touchStartX;
+    if (diff > 50) anteriorFoto();
+    if (diff < -50) siguienteFoto();
+});
 
 
 //un listener en document para todos los click de la pagina
@@ -1492,6 +2030,23 @@ document.addEventListener('click', (e) => {
     // Early return si el click no es relevante
     const target = e.target;
     
+
+    // Botón "Agregar al pedido" de las promos
+    const addPromoBtn = target.closest('.btn-add-promo');
+    if (addPromoBtn) {
+        e.stopPropagation();
+        agregarPromoAlCarrito(Number(addPromoBtn.dataset.addIndex));
+        return;
+    }
+
+    // Botón "Pedir directo" por WhatsApp
+    const waPromoBtn = target.closest('.btn-wa-promo');
+    if (waPromoBtn) {
+        e.stopPropagation();
+        pedirPromoPorWhatsapp(Number(waPromoBtn.dataset.waIndex));
+        return;
+    }
+
     // Promo buttons
     const promoBtn = target.closest('.btn-apply-promo');
     if (promoBtn) {
@@ -1531,8 +2086,69 @@ document.addEventListener('click', (e) => {
     if (card) {
         card.classList.toggle('activa');
     }
+
+    // Click en imagen de promo → abrir lightbox unificado
+    const promoImg = target.closest('.promo-card img');
+    if (promoImg) {
+        e.stopPropagation();
+        const promoCard = promoImg.closest('.promo-card');
+        const anyBtn = promoCard.querySelector('[data-promo-index], [data-add-index]');
+        if (anyBtn) {
+            const index = Number(anyBtn.dataset.promoIndex || anyBtn.dataset.addIndex);
+            abrirLightboxPromo(index);
+        }
+        return;
+    }
+
+    // Botones dentro del lightbox (modo promo)
+    const lbApplyBtn = target.closest('.lb-btn-apply');
+    if (lbApplyBtn) {
+        e.stopPropagation();
+        const index = Number(lbApplyBtn.dataset.promoIndex);
+        aplicarPromoDesdeCard(index);
+        cerrarLigthbox();
+        return;
+    }
+
+    const lbAddBtn = target.closest('.lb-btn-add');
+    if (lbAddBtn) {
+        e.stopPropagation();
+        const index = Number(lbAddBtn.dataset.addIndex);
+        agregarPromoAlCarrito(index);
+        cerrarLigthbox();
+        return;
+    }
+
+    const lbWaBtn = target.closest('.lb-btn-whatsapp');
+    if (lbWaBtn) {
+        e.stopPropagation();
+        const index = Number(lbWaBtn.dataset.waIndex);
+        pedirPromoPorWhatsapp(index);
+        cerrarLigthbox();
+        return;
+    }
 });
 document.addEventListener('DOMContentLoaded', () => {
     cargarMenu();
     cargarPromos();
 });
+
+
+
+
+
+
+
+
+
+// // Bloquear clic derecho
+// document.addEventListener('contextmenu', e => e.preventDefault());
+
+// // Bloquear teclas de inspección
+// document.addEventListener('keydown', e => {
+//   if (e.key === 'F12' || 
+//      (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) || 
+//      (e.ctrlKey && e.key === 'u')) {
+//     e.preventDefault();
+//   }
+// });

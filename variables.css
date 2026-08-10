@@ -1,0 +1,85 @@
+
+/* por defecto */
+
+:root {
+    /* ============================================
+       🎨 MARCA (Cambiá esto para cada cliente)
+       ============================================ */
+    --brand-primary: #B22222;
+    --brand-primary-hover: #8f1a1a;
+    --brand-primary-light: rgba(178, 34, 34, 0.1);
+    --brand-primary-shadow: rgba(178, 34, 34, 0.4);
+    
+    --brand-secondary: #301C3B;
+    --brand-tertiary: #C9A24B;
+    --brand-tertiary-hover: #b8913a;
+
+    /* Aliases de compatibilidad */
+    --primary: var(--brand-primary);
+    --secondary: var(--brand-secondary);
+    --dark: #111111;
+    --light: #ffffff;
+    
+    /* ============================================
+       ⚪ FONDOS Y TEXTOS
+       ============================================ */
+    --bg-primary: #ffffff;
+    --bg-secondary: #FBF6EC;
+    --bg-dark: #111827;
+    
+    --text-primary: #111827;
+    --text-secondary: #6b6b6b;
+    --text-light: #ffffff;
+    
+    --border-color: #ececec;
+    --border: var(--border-color);
+
+    /* ============================================
+       📱 ESTADOS Y FUNCIONALES
+       ============================================ */
+    --success: #10B981;
+    --success-hover: #059669;
+    --error: #EF4444;
+    --whatsapp: #25D366;
+    --whatsapp-hover: #1fb857;
+    --rating-star: #f5a623;
+    --clock-color: #4a90d9;
+    --location: #7ed321;
+    --leader-dots: #DDCFB2;
+    
+    --status-open: #4C8A5E;
+    --status-open-bg: rgba(76, 138, 94, 0.16);
+    --status-closed: var(--error);
+    --status-closed-bg: rgba(239, 68, 68, 0.15);
+
+    --shadow-medium: rgba(0, 0, 0, 0.2);
+    --shadow-lg: rgba(0, 0, 0, 0.15);
+    --hero-overlay-start: rgba(0, 0, 0, 0.3);
+    --hero-overlay-end: #111827;
+    --radius-full: 9999px;
+    --transition-normal: 0.3s ease;
+}
+
+/* ============================================
+   🎨 TEMAS RÁPIDOS PARA CLIENTES
+   ============================================ */
+[data-theme="elegant"] {
+    --brand-primary: #1a1a1a;
+    --brand-primary-hover: #000000;
+    --brand-tertiary: #D4AF37;
+    --bg-secondary: #F5F5F0;
+}
+
+[data-theme="modern"] {
+    --brand-primary: #2563EB;
+    --brand-primary-hover: #1D4ED8;
+    --brand-tertiary: #F59E0B;
+    --bg-secondary: #F0F9FF;
+}
+
+[data-theme="natural"] {
+    --brand-primary: #059669;
+    --brand-primary-hover: #047857;
+    --brand-tertiary: #D97706;
+    --bg-secondary: #F0FDF4;
+}
