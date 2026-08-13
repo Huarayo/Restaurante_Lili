@@ -1,4 +1,4 @@
-//Scripts específicos si una pagina tien logica única
+ //Scripts específicos si una pagina tien logica única
 
 //=============================
 // MOSTRAR MENU CARTA
@@ -9,8 +9,8 @@ const WHATSAPP = "542614717613";
  
 // const CSV_URL_SERVER = '/api/menu';
 // const PROMO_CSV_URL_SERVER = '/api/promos'
-const CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=0&single=true&output=csv';
-const PROMO_CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=1601814364&single=true&output=csv';
+const CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRMnvIh0AutmOpCQtpsMYBlRcJVv092NOyEjaR0O_-IsHJbXRKH14w2NKlCNee9Ew/pub?gid=675662883&single=true&output=csv';
+const PROMO_CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRMnvIh0AutmOpCQtpsMYBlRcJVv092NOyEjaR0O_-IsHJbXRKH14w2NKlCNee9Ew/pub?gid=675662883&single=true&output=csv';
 
 const CACHE_KEY = 'menu_cache';
 const CACHE_TIME_KEY = 'menu_cache_time';
@@ -2022,15 +2022,19 @@ document.addEventListener('keydown', e => {
 
 // --------- Swipe (solo galería) ---------
 let touchStartX = 0;
+let touchStartY = 0;
 ligthbox?.addEventListener('touchstart', e => {
     touchStartX = e.changedTouches[0].screenX;
+    touchStartY = e.changedTouches[0].screenY;
 });
 
 ligthbox?.addEventListener('touchend', e => {
     if (modoLightbox !== 'galeria') return;
-    const diff = e.changedTouches[0].screenX - touchStartX;
-    if (diff > 50) anteriorFoto();
-    if (diff < -50) siguienteFoto();
+    const diffX = e.changedTouches[0].screenX - touchStartX;
+    const diffY = e.changedTouches[0].screenY - touchStartY;
+    if (Math.abs(diffX) < Math.abs(diffY)) return;
+    if (diffX > 50) anteriorFoto();
+    if (diffX < -50) siguienteFoto();
 });
 
 
