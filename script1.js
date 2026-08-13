@@ -9,8 +9,8 @@ const WHATSAPP = "542614717613";
  
 // const CSV_URL_SERVER = '/api/menu';
 // const PROMO_CSV_URL_SERVER = '/api/promos'
-const CSV_URL_SERVER = 'tps:/docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=0&single=true&output=csv';
-const PROMO_CSV_URL_SERVER = 'h//docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=1601814364&single=true&output=csv';
+const CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=0&single=true&output=csv';
+const PROMO_CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNwiSqg9U6SwSeoTX48G-X8dKTEIFCO-8XmOHdj8XhY-V8CG8YsnAwMcMtYeZEYM4byjKGG_uylrpG/pub?gid=1601814364&single=true&output=csv';
 
 const CACHE_KEY = 'menu_cache';
 const CACHE_TIME_KEY = 'menu_cache_time';
