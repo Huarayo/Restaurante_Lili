@@ -116,6 +116,10 @@ HEADER
     display: none; 
 }
 
+.nav-links a {
+            margin-right: 20px;
+}
+
 @media (max-width: 768px) {
     /* ... tus estilos actuales de movil ... */
 
