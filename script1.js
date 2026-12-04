@@ -13,7 +13,6 @@ const CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRMnvIh0
 const PROMO_CSV_URL_SERVER = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRMnvIh0AutmOpCQtpsMYBlRcJVv092NOyEjaR0O_-IsHJbXRKH14w2NKlCNee9Ew/pub?gid=58940433&single=true&output=csv';
 
 const CACHE_KEY = 'menu_cache';
-const CACHE_TIME_KEY = 'menu_cache_time';
 
 const cart = {};
 const catalogo = {};
@@ -599,7 +598,7 @@ function addItem(id) {
         renderDrawer();
 
     }catch (error) {
-        console.log(error)
+        console.error(error)
     }
  
 }
@@ -902,7 +901,6 @@ async function cargarPromos() {
         if (promos && promos.length > 0) {
             localStorage.setItem(PROMO_CACHE_KEY, JSON.stringify(promos));
             procesarPromos(promos);
-        //   console.log(`🎁 Promos cargadas (${promos.length})`);
         }
     } catch (error) {
         console.error('Error al cargar promos:', error.message);
@@ -932,7 +930,6 @@ function splitProductos(str) {
 // para que el cliente pueda sacar/agregar lo que quiera.
 
 function agregarPromoAlCarrito(index) {
-    // console.log(`🛒 Click en "Agregar al pedido" - index: ${index}`);
     
     const promo = promosActivas[index];
     if (!promo) {
@@ -968,7 +965,6 @@ function agregarPromoAlCarrito(index) {
         );
 
         // if (entry) {
-        //     console.log(`  Encontrado por nombre:`, entry[0], entry[1].nombre);
         // } else {
         //     // ¿No? Busco por categoría y agarro el más barato
         //     entry = Object.entries(catalogo)
@@ -976,7 +972,6 @@ function agregarPromoAlCarrito(index) {
         //         .sort((a, b) => a[1].precio - b[1].precio)[0];
             
         //     if (entry) {
-        //         console.log(`✅ Encontrado por categoría:`, entry[0], entry[1].nombre);
         //     } else {
         //         console.warn(`⚠️ NO encontrado: "${nombre}"`);
         //     }
@@ -991,14 +986,12 @@ function agregarPromoAlCarrito(index) {
     // 2. Si es promo de REGALO, agrego también el regalo
     if (tipo === 'regalo') {
         const catRegalo = String(promo.categoria || '').trim().toLowerCase();
-        console.log(`🎁 Buscando regalo en categoría:`, catRegalo);
         
         const regalo = Object.entries(catalogo)
             .filter(([id, p]) => String(p.categoria || '').trim().toLowerCase() === catRegalo)
             .sort((a, b) => a[1].precio - b[1].precio)[0];
 
         if (regalo) {
-            console.log(`✅ Regalo encontrado:`, regalo[0], regalo[1].nombre);
             cart[regalo[0]] = (cart[regalo[0]] || 0) + 1;
             idsAgregados.push(regalo[0]);
         } else {
@@ -1006,8 +999,6 @@ function agregarPromoAlCarrito(index) {
         }
     }
 
-    // console.log(`📊 IDs agregados:`, idsAgregados);
-    // console.log(`🛍️ Cart final:`, JSON.parse(JSON.stringify(cart)));
 
     if (idsAgregados.length === 0) {
         console.error(`❌ No se agregó nada al carrito`);
@@ -1017,7 +1008,6 @@ function agregarPromoAlCarrito(index) {
 
     // 3. Aplicar el código AUTOMÁTICAMENTE
     codigoAplicado = promo;
-    console.log(`✅ Código aplicado:`, promo.codigo);
 
     // 4. Actualizar UI
     idsAgregados.forEach(id => renderControls(id));
