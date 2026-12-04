@@ -517,17 +517,11 @@ function renderizarMenu(productos) {
 
         items.forEach(p => {
             
-            let fotoUrl = p.foto && p.foto.trim() ? p.foto.trim() : './fail.png';
-
-            if(fotoUrl.includes('drive.google.com')) {
-                const match = fotoUrl.match(/\/d\/([^\/]+)/)
-                if(match && match[1]) {
-                    fotoUrl = `https://lh3.googleusercontent.com/d/${match[1]}`;
-                }
-            }
+            // Las fotos de Drive se piden ya achicadas (600px alcanza para una tarjeta)
+            let fotoUrl = p.foto && p.foto.trim() ? driveToDirect(p.foto.trim(), 600) : './fail.webp';
 
             if(!fotoUrl) {
-                fotoUrl = './fail.png'
+                fotoUrl = './fail.webp'
             }
 
             htmlMenu += `
@@ -554,7 +548,7 @@ function renderizarMenu(productos) {
                     <img src="${fotoUrl}" 
                          alt="${escapeHTML(p.nombre)}" 
                          loading="lazy"
-                         onerror="this.onerror=null; this.src='./fail.png'">
+                         onerror="this.onerror=null; this.src='./fail.webp'">
                 </div>
             `;
         });
@@ -1127,15 +1121,8 @@ function renderizarPromos() {
     let html = '';
 
     promosActivas.forEach((promo, index) => {
-        let fotoUrl = promo.foto && promo.foto.trim() ? promo.foto.trim() : './fail.png';
-
-        // Convierte links de Google Drive a imagen directa
-        if (fotoUrl.includes('drive.google.com')) {
-            const match = fotoUrl.match(/\/d\/([^\/]+)/);
-            if (match && match[1]) {
-                fotoUrl = `https://lh3.googleusercontent.com/d/${match[1]}`;
-            }
-        }
+        // Convierte links de Google Drive a imagen directa y achicada
+        let fotoUrl = promo.foto && promo.foto.trim() ? driveToDirect(promo.foto.trim(), 800) : './fail.webp';
 
         const valor = parseFloat(promo.valor) || 0; //convertir a entero
         const tipo = String(promo.tipo || '').toLowerCase(); //comparar en minuscula
@@ -1309,7 +1296,7 @@ function renderizarPromos() {
                 <img src="${fotoUrl}" 
                      alt="${escapeHTML(promo.nombre || '')}" 
                      loading="lazy"
-                     onerror="this.onerror=null; this.src='./fail.png'">
+                     onerror="this.onerror=null; this.src='./fail.webp'">
 
                 <div class="card-body-promo">
                     <div class="card-body-plato-promo">
@@ -1638,7 +1625,8 @@ function mostrarNotificacion(mensaje) {
 // GALERÍA DE FOTOS
 // ====================================
 
-function driveToDirect(url) {
+// ancho: tamaño en px que pedimos a Google (la imagen viene ya achicada)
+function driveToDirect(url, ancho = 1200) {
     if ( !url) return ''; //si no hay URL
 
     if(url.includes('drive.google.com')){
@@ -1647,7 +1635,7 @@ function driveToDirect(url) {
         const match = url.match(/\/d\/([^\/]+)/);
 
         if (match && match[1]) {
-            return `https://lh3.googleusercontent.com/d/${match[1]}`;
+            return `https://lh3.googleusercontent.com/d/${match[1]}=w${ancho}`;
         }
     }
 
@@ -1726,7 +1714,7 @@ function pintarGridGaleria(){
     //Object.assign(elemento, {propiedades}) //asigna varias propiedades de golpe
     gridGaleria.innerHTML = visibles.map((f, i) =>`
         <div class="g-item ${f.size}" data-index="${i}">
-            <img data-src="${driveToDirect(f.img)}" alt="${f.desc}" loading="lazy"
+            <img data-src="${driveToDirect(f.img, 800)}" alt="${f.desc}" loading="lazy"
                  onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'g-fallback',innerHTML:'<i class=\\'fas ${f.icono}\\'></i>'}))">
             <div class="g-overlay"><span>${f.desc}</span></div>
             <div class="g-zoom-icon"><i class="fas fa-expand"></i></div>
@@ -1836,13 +1824,8 @@ function abrirLightboxPromo(promoIndex) {
     modoLightbox = 'promo';
     
     // Preparar imagen
-    let fotoUrl = promo.foto && promo.foto.trim() ? promo.foto.trim() : './fail.png';
-    if (fotoUrl.includes('drive.google.com')) {
-        const match = fotoUrl.match(/\/d\/([^\/]+)/);
-        if (match && match[1]) {
-            fotoUrl = `https://lh3.googleusercontent.com/d/${match[1]}`;
-        }
-    }
+    // Lightbox: foto grande
+    let fotoUrl = promo.foto && promo.foto.trim() ? driveToDirect(promo.foto.trim(), 1600) : './fail.webp';
     
     lbImg.src = fotoUrl;
     lbImg.alt = promo.nombre || 'Promo';
@@ -1965,7 +1948,7 @@ function cerrarLigthbox() {
 // --------- Mostrar foto (solo galería) ---------
 function mostrarFoto() {
     const f = visibles[idxActual];
-    const directUrl = driveToDirect(f.img);
+    const directUrl = driveToDirect(f.img, 1600); // lightbox: foto grande
     
     lbImg.classList.add('loading');
     
@@ -1976,7 +1959,7 @@ function mostrarFoto() {
         lbImg.classList.add('loaded');
     };
     imgLoader.onerror = () => {
-        lbImg.src = './fail.png';
+        lbImg.src = './fail.webp';
         lbImg.classList.remove('loading');
     };
     imgLoader.src = directUrl;

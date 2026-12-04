@@ -325,7 +325,7 @@ RESPONSIVE - MOVIL
     padding: 40px 20px;
     
     color: var(--bg-primary);
-    background: url('./image.png') center/cover;
+    background: url('./hero.webp') center/cover;
     background-size: cover;
     background-position: center;
     z-index:1450; 
