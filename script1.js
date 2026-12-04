@@ -450,8 +450,19 @@ function parsearCSV(texto) {
 // RENDERIZAR MENÚ
 // ===============================
 
+// =====================================
+// PLATOS AGOTADOS
+// =====================================
+// En la planilla del menú, la columna "disponible" decide si un plato está agotado.
+// Agotado si dice: no, false, falso, 0 o agotado (también sirve una casilla destildada).
+// Si la columna no existe o la celda está vacía, el plato se muestra disponible.
+function estaAgotado(p) {
+    const v = String((p && p.disponible) || '').trim().toLowerCase();
+    return ['no', 'false', 'falso', '0', 'agotado'].includes(v);
+}
+
 function renderizarMenu(productos) {
-    const contenedor = document.getElementById('menu');
+    const contenedor = document.getElementById('menu-lista');
     const wrapperCategorias = document.getElementById('categories-wrapper');
     if (!contenedor) return;
 
@@ -477,6 +488,9 @@ function renderizarMenu(productos) {
         if (!categorias[cat]) categorias[cat] = []; //si no existe en el objeto -> crea array vacio
         categorias[cat].push(p); //agrega al array de categorias
     });
+
+    // Los agotados van al final de cada categoría (sort es estable: el resto mantiene su orden)
+    Object.values(categorias).forEach(items => items.sort((a, b) => estaAgotado(a) - estaAgotado(b)));
 
     //obtiene las claves y ordena alfabeticamente en un Array
     const catsOrdenadas = Object.keys(categorias).sort();
@@ -523,8 +537,10 @@ function renderizarMenu(productos) {
                 fotoUrl = './fail.webp'
             }
 
+            const agotado = estaAgotado(p);
+
             htmlMenu += `
-                <div class="card">
+                <div class="card${agotado ? ' card-agotado' : ''}">
                     <div class="card-body">
                         <div class="card-body-plato">
                             
@@ -535,6 +551,7 @@ function renderizarMenu(productos) {
                                 <div class="precio">$${p.precio.toLocaleString('es-AR')}</div>
                             </div>
                             <div class="row-desc">
+                                ${agotado ? '<span class="badge-agotado">Agotado</span>' : ''}
                                 <div class="descripcion">${escapeHTML(p.descripcion || '')}</div>
                             </div>
                         
@@ -565,6 +582,8 @@ function renderizarMenu(productos) {
 function renderControls(id) {
     const el = document.getElementById('controls-' + id);
     if(!el) return //si no existe el elemento salimos
+    // Plato agotado: sin botón para agregar
+    if (estaAgotado(catalogo[id])) { el.innerHTML = ''; return; }
     const qty = cart[id] || 0; //cantidad actual o 0 si no existe
 
     if(qty == 0) {
@@ -586,6 +605,7 @@ function renderControls(id) {
 //Agregar unidad
 function addItem(id) {
     //si no existe -> arranca en 0. Si existe, suma 1.
+    if (estaAgotado(catalogo[id])) return; // no se puede pedir un plato agotado
     try {
         cart[id] = (cart[id] || 0) + 1;
 
@@ -701,7 +721,7 @@ function renderDrawer() {
         body.innerHTML += `
                 <div class="promo-info-drawer">
                     <div class="promo-info-header">
-                       <span><i class="fas fa-tag"></i>  Código: <strong>${escapeHTML(codigoAplicado.codigo)}</strong></span>
+                       <span><i class="fas fa-tag"></i>  <strong>${escapeHTML(codigoAplicado.nombre || 'Promo aplicada')}</strong></span>
                     </div>
 
                     <div class="promo-info-row">
@@ -774,7 +794,7 @@ document.getElementById('overlay')?.addEventListener('click', closeDrawer);
 // 5. OBTENCIÓN DE DATOS (OFFLINE + FETCH)
 // ==========================================
 async function cargarMenu() {
-    const contenedor = document.getElementById('menu');
+    const contenedor = document.getElementById('menu-lista');
     const mensajeOffline = document.getElementById('mensaje-offline');
 
     if (!contenedor) return;
@@ -960,8 +980,9 @@ function agregarPromoAlCarrito(index) {
 
    
         // ¿Existe como producto exacto?
+        // (los platos agotados no se agregan)
         let entry = Object.entries(catalogo).find(([id, p]) =>
-            String(p.nombre || '').trim().toLowerCase() === nombre
+            String(p.nombre || '').trim().toLowerCase() === nombre && !estaAgotado(p)
         );
 
         // if (entry) {
@@ -988,7 +1009,7 @@ function agregarPromoAlCarrito(index) {
         const catRegalo = String(promo.categoria || '').trim().toLowerCase();
         
         const regalo = Object.entries(catalogo)
-            .filter(([id, p]) => String(p.categoria || '').trim().toLowerCase() === catRegalo)
+            .filter(([id, p]) => String(p.categoria || '').trim().toLowerCase() === catRegalo && !estaAgotado(p))
             .sort((a, b) => a[1].precio - b[1].precio)[0];
 
         if (regalo) {
@@ -1306,9 +1327,6 @@ function renderizarPromos() {
                             <div class="row-desc-content">
 
                                                         <div class="promo-code-display">
-                                <div class="promo-code-display-name">
-                                    Código: <strong>${escapeHTML(promo.codigo || '')}</strong>
-                                </div>
                                     ${fechaFin ? `<div class="promo-fecha">Vence: ${fechaFin}</div>` : ''}
                                 </div>                            
                             </div>
@@ -1794,6 +1812,39 @@ const lbExtraInfo = document.getElementById('lbExtraInfo');
 
 let idxActual = 0;
 let modoLightbox = 'galeria'; // 'galeria' o 'promo'
+let cargaActual = 0; // número de la última foto pedida (para ignorar cargas viejas)
+
+// --------- Cargar una foto en el visor (galería y promos usan esta) ---------
+// 1. Oculta la foto anterior y muestra el spinner.
+// 2. Descarga la nueva en segundo plano.
+// 3. Recién cuando terminó, la muestra.
+// Si mientras tanto se pidió otra foto (ej: tocar "siguiente" rápido),
+// la carga vieja se ignora y no pisa a la nueva.
+function cargarEnLightbox(url, alt) {
+    const miCarga = ++cargaActual;
+    const contenido = lbImg.parentElement;
+
+    lbImg.classList.remove('loaded');
+    lbImg.classList.add('loading');
+    contenido.classList.add('cargando');
+    lbImg.alt = alt || '';
+
+    const loader = new Image();
+    loader.onload = () => {
+        if (miCarga !== cargaActual) return; // llegó tarde: ya se pidió otra
+        lbImg.src = url;
+        lbImg.classList.remove('loading');
+        lbImg.classList.add('loaded');
+        contenido.classList.remove('cargando');
+    };
+    loader.onerror = () => {
+        if (miCarga !== cargaActual) return;
+        lbImg.src = './fail.webp';
+        lbImg.classList.remove('loading');
+        contenido.classList.remove('cargando');
+    };
+    loader.src = url;
+}
 
 // --------- Abrir en modo GALERÍA ---------
 function abrirLigthbox(i) {
@@ -1817,10 +1868,7 @@ function abrirLightboxPromo(promoIndex) {
     // Lightbox: foto grande
     let fotoUrl = promo.foto && promo.foto.trim() ? driveToDirect(promo.foto.trim(), 1600) : './fail.webp';
     
-    lbImg.src = fotoUrl;
-    lbImg.alt = promo.nombre || 'Promo';
-    lbImg.classList.remove('loading');
-    lbImg.classList.add('loaded');
+    cargarEnLightbox(fotoUrl, promo.nombre || 'Promo');
     
     configurarInfoPromo(promo, promoIndex);
     configurarModoPromo();
@@ -1896,21 +1944,21 @@ function configurarInfoPromo(promo, promoIndex) {
     // Botones
     let actionsHtml = `
         <button class="lb-btn-apply" data-promo-index="${promoIndex}">
-            <i class="fas fa-check"></i> Aplicar descuento
+            <i class="fas fa-check"></i> Aplicar
         </button>
     `;
     
     if (tipo === 'combo' || tipo === 'regalo') {
         actionsHtml += `
             <button class="lb-btn-add" data-add-index="${promoIndex}">
-                <i class="fas fa-cart-plus"></i> Agregar al pedido
+                <i class="fas fa-cart-plus"></i> Agregar
             </button>
         `;
     }
     
     actionsHtml += `
         <button class="lb-btn-whatsapp" data-wa-index="${promoIndex}">
-            <i class="fab fa-whatsapp"></i> Pedir por WhatsApp
+            <i class="fab fa-whatsapp"></i> WhatsApp
         </button>
     `;
     
@@ -1927,6 +1975,10 @@ function cerrarLigthbox() {
     if (!ligthbox) return;
     ligthbox.classList.remove('show');
     ligthbox.classList.remove('has-extra');
+    // Borrar la foto al cerrar: así nunca se ve la anterior al abrir otra
+    cargaActual++; // cancela cualquier carga en curso
+    lbImg.removeAttribute('src');
+    lbImg.parentElement.classList.remove('cargando');
     document.body.style.overflow = '';
     modoLightbox = 'galeria';
     lbExtraInfo.style.display = 'none';
@@ -1940,21 +1992,7 @@ function mostrarFoto() {
     const f = visibles[idxActual];
     const directUrl = driveToDirect(f.img, 1600); // lightbox: foto grande
     
-    lbImg.classList.add('loading');
-    
-    const imgLoader = new Image();
-    imgLoader.onload = () => {
-        lbImg.src = directUrl;
-        lbImg.classList.remove('loading');
-        lbImg.classList.add('loaded');
-    };
-    imgLoader.onerror = () => {
-        lbImg.src = './fail.webp';
-        lbImg.classList.remove('loading');
-    };
-    imgLoader.src = directUrl;
-    
-    lbImg.alt = f.desc;
+    cargarEnLightbox(directUrl, f.desc);
     lbCounter.textContent = `${idxActual + 1} / ${visibles.length}`;
 }
 

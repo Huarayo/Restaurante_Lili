@@ -58,7 +58,16 @@
     --hero-overlay-end: #111827;
     --radius-full: 9999px;
     --transition-normal: 0.3s ease;
+
+    --alto-nav: 80px;
 }
+
+@media (max-width: 768px) {
+    :root {
+        --alto-nav: 10px;
+    }
+}
+
 
 /* ============================================
    🎨 TEMAS RÁPIDOS PARA CLIENTES
